@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>King's Field — Night Shift</title>
 <style>
-:root{--sans:Arial,Helvetica,'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif;--hand:'Ink Free','Segoe Print','Bradley Hand','Comic Sans MS','KaiTi','STKaiti','Kaiti SC',cursive;--mono:Consolas,'Courier New','Microsoft YaHei','PingFang SC',monospace}
+:root{--vw:1vw;--vh:1vh;--sans:Arial,Helvetica,'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif;--hand:'Ink Free','Segoe Print','Bradley Hand','Comic Sans MS','KaiTi','STKaiti','Kaiti SC',cursive;--mono:Consolas,'Courier New','Microsoft YaHei','PingFang SC',monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;background:#050505;color:#d6d8d2;overflow:hidden;font-family:var(--sans);user-select:none;-webkit-user-select:none}
 #app{position:fixed;inset:0;overflow:hidden;touch-action:none}
@@ -29,18 +29,18 @@ button:disabled{opacity:.35;cursor:default}
 #langBtn{position:fixed;top:10px;right:10px;z-index:50;font-size:11px;padding:.5em .8em;opacity:.8;transform:rotate(1.5deg)}
 /* title */
 #titleArt{position:absolute;inset:0;width:100%;height:100%}
-#titleBox{position:absolute;left:7vw;top:50%;transform:translateY(-50%);max-width:560px}
-#titleBox h1{font-family:var(--hand);font-size:clamp(40px,6vw,78px);color:#e9ecdf;font-weight:normal;line-height:1;text-shadow:0 0 18px #000}
-#titleBox h2{font-family:var(--hand);font-size:clamp(20px,2.6vw,34px);color:#c8452f;font-weight:normal;margin:.1em 0 .6em;transform:rotate(-2deg)}
+#titleBox{position:absolute;left:calc(var(--vw) * 7);top:50%;transform:translateY(-50%);max-width:560px}
+#titleBox h1{font-family:var(--hand);font-size:clamp(40px,calc(var(--vw) * 6),78px);color:#e9ecdf;font-weight:normal;line-height:1;text-shadow:0 0 18px #000}
+#titleBox h2{font-family:var(--hand);font-size:clamp(20px,calc(var(--vw) * 2.6),34px);color:#c8452f;font-weight:normal;margin:.1em 0 .6em;transform:rotate(-2deg)}
 #titleBox p{font:13px/1.6 var(--sans);letter-spacing:.02em;color:#b5b8ae;margin-bottom:.8em;text-shadow:0 0 6px #000}
 #titleBox .btns{display:flex;gap:10px;margin-top:1.2em;flex-wrap:wrap}
 #loopTag{font-family:var(--hand);color:#c8452f;font-size:18px}
-#titleBox.art{top:auto;bottom:5vh;transform:none}
+#titleBox.art{top:auto;bottom:calc(var(--vh) * 5);transform:none}
 #titleBox.art h1,#titleBox.art h2,#titleBox.art #tTag{display:none}
 /* brief */
 #brief{background:#050605}
-#briefCv{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);max-width:94vw;max-height:84vh}
-#briefGo{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%)}
+#briefCv{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);max-width:calc(var(--vw) * 94);max-height:calc(var(--vh) * 84)}
+#briefGo{position:absolute;left:50%;bottom:calc(var(--vh) * 4);transform:translateX(-50%)}
 /* cctv */
 #artToast{position:fixed;right:14px;bottom:14px;z-index:60;max-width:420px;font-family:var(--sans);background:#0c0e0bee;border:1px solid #56604c;color:#d8e0cc;font-size:12px;line-height:1.5;padding:8px 12px;opacity:0;transition:opacity .5s;pointer-events:none;white-space:pre-line}
 #dropHint{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:#000b;border:3px dashed #9fb08a;color:#e9ecdf;font-size:22px}
@@ -98,27 +98,30 @@ button:disabled{opacity:.35;cursor:default}
 #card{background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;opacity:0;transition:opacity 1.2s}
 #card.on{display:flex}
 #card.show{opacity:1}
-#cardTxt{font-family:var(--hand);font-size:clamp(22px,3vw,40px);color:#e4e8da;white-space:pre-line;line-height:1.4;max-width:80vw}
+#cardIn{display:flex;flex-direction:column;align-items:center;transform-origin:50% 50%}
+#cardTxt{font-family:var(--hand);font-size:clamp(22px,calc(var(--vw) * 3),40px);color:#e4e8da;white-space:pre-line;line-height:1.4;max-width:calc(var(--vw) * 80)}
 #cardSub{font:14px/1.7 var(--sans);color:#9a9d94;margin-top:1.2em;white-space:pre-line}
-#card.receipt #cardTxt{background:#f5f3ec;color:#1d1d1d;font:700 17px 'Courier New',monospace;letter-spacing:.18em;width:360px;max-width:88vw;padding:26px 22px 8px;text-align:center}
-#card.receipt #cardSub{background:#f5f3ec;color:#262626;font:14px/1.65 'Courier New','SimSun',monospace;width:360px;max-width:88vw;margin-top:0;padding:4px 22px 34px;text-align:left;white-space:pre;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),95% 100%,90% calc(100% - 10px),85% 100%,80% calc(100% - 10px),75% 100%,70% calc(100% - 10px),65% 100%,60% calc(100% - 10px),55% 100%,50% calc(100% - 10px),45% 100%,40% calc(100% - 10px),35% 100%,30% calc(100% - 10px),25% 100%,20% calc(100% - 10px),15% 100%,10% calc(100% - 10px),5% 100%,0 calc(100% - 10px))}
+#card.receipt #cardTxt{background:#f5f3ec;color:#1d1d1d;font:700 17px 'Courier New',monospace;letter-spacing:.18em;width:360px;max-width:calc(var(--vw) * 88);padding:26px 22px 8px;text-align:center}
+#card.receipt #cardSub{background:#f5f3ec;color:#262626;font:14px/1.65 'Courier New','SimSun',monospace;width:360px;max-width:calc(var(--vw) * 88);margin-top:0;padding:4px 22px 34px;text-align:left;white-space:pre;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),95% 100%,90% calc(100% - 10px),85% 100%,80% calc(100% - 10px),75% 100%,70% calc(100% - 10px),65% 100%,60% calc(100% - 10px),55% 100%,50% calc(100% - 10px),45% 100%,40% calc(100% - 10px),35% 100%,30% calc(100% - 10px),25% 100%,20% calc(100% - 10px),15% 100%,10% calc(100% - 10px),5% 100%,0 calc(100% - 10px))}
 #card.receipt{background:radial-gradient(ellipse at 50% 40%,#151515,#000 70%)}
 #cardBtn{margin-top:2em;display:none}
 /* hud */
 #hud{pointer-events:none}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#e9ecdf;opacity:.7;box-shadow:0 0 4px #000}
 #prompt{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);font:700 14px var(--sans);letter-spacing:.08em;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000}
-#msg{position:absolute;left:50%;bottom:12vh;transform:translateX(-50%);font-family:var(--hand);font-size:clamp(18px,2vw,28px);color:#f0eee4;text-shadow:0 0 6px #000,0 0 12px #000;text-align:center;transition:opacity .6s;white-space:pre-line}
+#msg{position:absolute;left:50%;bottom:calc(var(--vh) * 12);transform:translateX(-50%);font-family:var(--hand);font-size:clamp(18px,calc(var(--vw) * 2),28px);color:#f0eee4;text-shadow:0 0 6px #000,0 0 12px #000;text-align:center;transition:opacity .6s;white-space:pre-line}
 #info{position:absolute;left:22px;top:18px;min-width:180px;padding:12px 16px 14px;background:linear-gradient(#f4e47f,#e9d561);color:#2d2a16;font:19px/1.35 var(--hand);transform:rotate(-2.5deg);box-shadow:2px 4px 10px rgba(0,0,0,.55);white-space:pre-line}
 #info:empty{display:none}
 #lockHint{white-space:pre-line;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0008;pointer-events:auto;cursor:pointer;font:600 16px var(--sans);letter-spacing:.04em;color:#f0f0ea;text-align:center;line-height:2}
-#insp{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);text-align:center;display:none;text-shadow:0 0 6px #000,0 0 12px #000;max-width:80vw}
-#insp.hold{bottom:3vh;opacity:.75}
+#insp{position:absolute;left:50%;bottom:calc(var(--vh) * 6);transform:translateX(-50%);text-align:center;display:none;text-shadow:0 0 6px #000,0 0 12px #000;max-width:calc(var(--vw) * 80)}
+#insp.hold{bottom:calc(var(--vh) * 3);opacity:.75}
 #insp.hold #inspName{font-size:16px}
-#inspName{font-family:var(--hand);font-size:clamp(24px,2.6vw,38px);color:#f0eee4}
-#inspDesc{font-family:var(--hand);font-size:clamp(16px,1.6vw,22px);color:#d8dccf;margin:.3em 0 .8em}
+#inspName{font-family:var(--hand);font-size:clamp(24px,calc(var(--vw) * 2.6),38px);color:#f0eee4}
+#inspDesc{font-family:var(--hand);font-size:clamp(16px,calc(var(--vw) * 1.6),22px);color:#d8dccf;margin:.3em 0 .8em}
 #inspHelp{font:12px var(--sans);color:#b5b8ae;letter-spacing:.06em}
-#dev{position:fixed;top:44px;right:10px;width:330px;max-height:calc(100vh - 60px);overflow:auto;z-index:80;display:none;background:#0b0d0af2;border:1px solid #6f7d63;padding:10px 12px;font-size:12px;color:#d8e0cc;line-height:1.55}
+#devWrap{position:fixed;top:44px;right:10px;z-index:80;display:none;align-items:flex-start}#devWrap.on{display:flex}
+#dev{width:330px;max-height:calc(calc(var(--vh) * 100) - 60px);overflow:auto;scrollbar-width:none;display:none;background:#0b0d0af2;border:1px solid #6f7d63;padding:10px 12px;font-size:12px;color:#d8e0cc;line-height:1.55}#dev::-webkit-scrollbar{display:none}
+#devBar{display:none;position:relative;width:24px;margin-left:4px;background:#0b0d0af2;border:1px solid #6f7d63;touch-action:none;cursor:pointer}#devBar i{position:absolute;left:4px;right:4px;min-height:34px;background:#9fb08a;border-radius:3px}#devBar i::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:7px;margin-top:-4px;border-top:1px solid #3b4a2e;border-bottom:1px solid #3b4a2e}
 #dev .dh{display:flex;justify-content:space-between;margin-bottom:4px}#dev .dh span{cursor:pointer;color:#9fab93}
 #dev .ds{margin-top:10px;color:#9fb08a;letter-spacing:.12em;text-transform:uppercase;font-size:11px;border-top:1px solid #2a2f27;padding-top:6px}
 #dev label{display:block;cursor:pointer}#dev .dr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}#dev .dr span{margin:0 2px 0 6px;color:#9fab93}
@@ -128,9 +131,9 @@ button:disabled{opacity:.35;cursor:default}
 #dream{position:absolute;inset:0;pointer-events:none;display:none}
 #hud.px #dream{display:block}
 #hud.px #prompt{background:#000;color:#f2f2ee;border:3px solid #f2f2ee;padding:.35em .7em;font-family:'Courier New',monospace;font-weight:bold}
-.dl{position:absolute;max-width:32vw;font-family:'Courier New','Microsoft YaHei',monospace;font-weight:bold;font-size:clamp(15px,1.55vw,22px);line-height:1.4;padding:.55em .85em;background:#000;color:#f2f2ee;border:3px solid #f2f2ee;box-shadow:6px 6px 0 #000;transition:opacity .8s steps(4);letter-spacing:.03em}
+.dl{position:absolute;max-width:calc(var(--vw) * 32);font-family:'Courier New','Microsoft YaHei',monospace;font-weight:bold;font-size:clamp(15px,calc(var(--vw) * 1.55),22px);line-height:1.4;padding:.55em .85em;background:#000;color:#f2f2ee;border:3px solid #f2f2ee;box-shadow:6px 6px 0 #000;transition:opacity .8s steps(4);letter-spacing:.03em}
 .dl.r{background:#f2f2ee;color:#000;border-color:#000;box-shadow:-6px 6px 0 #000;text-align:right}
-.dl.m{background:none;border:none;box-shadow:none;color:#f2f2ee;font-style:italic;font-weight:normal;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,2px 2px #000,-2px -2px #000;max-width:46vw}
+.dl.m{background:none;border:none;box-shadow:none;color:#f2f2ee;font-style:italic;font-weight:normal;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,2px 2px #000,-2px -2px #000;max-width:calc(var(--vw) * 46)}
 .dl .who{display:block;font-size:.62em;letter-spacing:.2em;opacity:.65;margin-bottom:.25em}
 .dl.out{opacity:0}
 #flash{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:35;image-rendering:pixelated;filter:grayscale(1) contrast(9) brightness(1.15);pointer-events:none}
@@ -190,13 +193,13 @@ button:disabled{opacity:.35;cursor:default}
   <div id="lockHint"></div>
 </div>
 
-<div id="card" class="screen"><div id="cardTxt"></div><div id="cardSub"></div><button id="cardBtn"></button></div>
+<div id="card" class="screen"><div id="cardIn"><div id="cardTxt"></div><div id="cardSub"></div><button id="cardBtn"></button></div></div>
 <canvas id="scare"></canvas>
 <canvas id="flash" width="192" height="108"></canvas>
 <div id="fade"></div>
 <div id="err"></div>
 <div id="artToast"></div>
-<div id="dev"></div>
+<div id="devWrap"><div id="dev"></div><div id="devBar"><i></i></div></div>
 <div id="dropHint">Drop your PNG here · 把 PNG 拖到这里</div>
 
 </div>
@@ -221,6 +224,7 @@ const VW = () => ROT ? innerHeight : innerWidth, VH = () => ROT ? innerWidth : i
 function applyRot() {
   ROT = IS_TOUCH && innerHeight > innerWidth;
   document.documentElement.classList.toggle('rot', ROT); document.documentElement.classList.toggle('touch', IS_TOUCH);
+  const de = document.documentElement; de.style.setProperty('--vw', (ROT ? innerHeight : innerWidth) / 100 + 'px'); de.style.setProperty('--vh', (ROT ? innerWidth : innerHeight) / 100 + 'px');
   const a = $('app'); if (!a) return;
   if (ROT) { a.style.width = innerHeight + 'px'; a.style.height = innerWidth + 'px'; a.style.transform = `translateX(${innerWidth}px) rotate(90deg)`; }
   else { a.style.width = a.style.height = a.style.transform = ''; }
@@ -1891,11 +1895,16 @@ let msgTimer = 0;
 function msg(t, dur) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; msgTimer = dur || 3; }
 function card(txt, sub, btn, cb, auto, kind) {
   const c = $('card'); showScreen('card'); c.classList.toggle('receipt', kind === 'receipt'); $('cardTxt').textContent = txt; $('cardSub').textContent = sub || '';
-  const b = $('cardBtn'); b.style.display = btn ? 'inline-block' : 'none'; b.textContent = btn || ''; b.onclick = () => { b.onclick = null; c.classList.remove('show'); setTimeout(cb, 700); };
+  const b = $('cardBtn'); b.style.display = btn ? 'inline-block' : 'none'; b.textContent = btn || '';
+  fitCard(); b.onclick = () => { b.onclick = null; c.classList.remove('show'); setTimeout(cb, 700); };
   c.classList.remove('show'); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('show')));
   if (auto) setTimeout(() => { c.classList.remove('show'); setTimeout(cb, 1000); }, auto);
   else if (TOUR.on && btn) setTimeout(() => b.onclick && b.onclick(), 2500);
 }
+function fitCard() { // shrink the card (e.g. the shift receipt) so it and its button fit a short phone screen
+  const w = $('cardIn'); w.style.transform = ''; const h = w.offsetHeight, ww = w.offsetWidth, k = Math.min(1, (VH() * .94) / (h || 1), (VW() * .94) / (ww || 1)); w.style.transform = k < 1 ? `scale(${k})` : '';
+}
+addEventListener('resize', () => { if ($('card').classList.contains('on')) fitCard(); });
 function applyLang() {
   const l = L(); document.documentElement.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
   $('langBtn').textContent = S.lang === 'en' ? '中文' : 'English';
@@ -2423,9 +2432,9 @@ function dreamSay(kind, pair) {
   if (kind !== 'm') { const w = document.createElement('span'); w.className = 'who'; w.textContent = DREAM.who[kind][zh ? 1 : 0]; el.appendChild(w); }
   const tx = document.createElement('span'); el.appendChild(tx);
   DR.slot = (DR.slot + 1) % 4;
-  if (kind === 'l') { el.style.left = (5 + rnd() * 9) + 'vw'; el.style.top = (24 + DR.slot * 11) + 'vh'; }
-  else if (kind === 'r') { el.style.right = (5 + rnd() * 9) + 'vw'; el.style.top = (24 + DR.slot * 11) + 'vh'; }
-  else { el.style.left = (24 + rnd() * 30) + 'vw'; el.style.top = (rnd() < .5 ? 10 + rnd() * 6 : 72 + rnd() * 6) + 'vh'; }
+  if (kind === 'l') { el.style.left = `calc(var(--vw) * ${5 + rnd() * 9})`; el.style.top = `calc(var(--vh) * ${24 + DR.slot * 11})`; }
+  else if (kind === 'r') { el.style.right = `calc(var(--vw) * ${5 + rnd() * 9})`; el.style.top = `calc(var(--vh) * ${24 + DR.slot * 11})`; }
+  else { el.style.left = `calc(var(--vw) * ${24 + rnd() * 30})`; el.style.top = `calc(var(--vh) * ${rnd() < .5 ? 10 + rnd() * 6 : 72 + rnd() * 6})`; }
   $('dream').appendChild(el);
   const full = pair[zh ? 1 : 0];
   DR.gap = 1.1 + full.length / (zh ? 12 : 30);
@@ -2568,7 +2577,7 @@ const DEVL = {
 const DL = () => DEVL[S.lang];
 function saveDev() { save('kf_dev', JSON.stringify({ gentle: DEV.gentle, bright: DEV.bright, reveal: DEV.reveal, infForms: DEV.infForms, mute: DEV.mute })); }
 function buildDev() {
-  const d = DL(), el = $('dev');
+  const d = DL(), el = $('dev'), keepTop = el.scrollTop; setTimeout(() => { el.scrollTop = keepTop; devBarUpd(); }, 0);
   const chk = (k, label) => `<label><input type="checkbox" data-k="${k}" ${DEV[k] ? 'checked' : ''}> ${label}</label>`;
   const btn = (act, label, cls) => `<button data-a="${act}" class="${cls || ''}">${label}</button>`;
   el.innerHTML = `<div class="dh"><b>${d.title}</b><span data-a="close">${d.close}</span></div>
@@ -2583,7 +2592,29 @@ function buildDev() {
   <div class="dr">${btn('spawn', d.spawn)}${btn('fixall', d.fixall)}</div>
   <div class="ds">${d.state}</div><pre id="devState"></pre>`;
 }
-function devOpen(on) { const el = $('dev'); el.style.display = on ? 'block' : 'none'; if (on) { buildDev(); if (document.exitPointerLock) document.exitPointerLock(); } }
+// dev panel scrolling: #app blocks native touch scroll (touch-action:none) and may be rotated, so drag-to-scroll + a slider bar are done by hand
+function devBarUpd() {
+  const d = $('dev'), b = $('devBar'), t = b.firstChild; const over = d.style.display === 'block' && d.scrollHeight > d.clientHeight + 2;
+  b.style.display = over ? 'block' : 'none'; if (!over) return;
+  b.style.height = d.offsetHeight + 'px'; const H = b.clientHeight, th = Math.max(34, H * d.clientHeight / d.scrollHeight);
+  t.style.height = th + 'px'; t.style.top = ((H - th) * d.scrollTop / (d.scrollHeight - d.clientHeight)) + 'px';
+}
+(() => {
+  const d = $('dev'), b = $('devBar'); d.addEventListener('scroll', devBarUpd); addEventListener('resize', devBarUpd);
+  let pd = null, moved = 0, swallowT = 0;
+  d.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; pd = [e.clientX, e.clientY]; moved = 0; });
+  d.addEventListener('pointermove', e => { if (!pd) return; const [, dy] = locD(e.clientX - pd[0], e.clientY - pd[1]); moved += Math.abs(dy); pd = [e.clientX, e.clientY]; if (moved > 8) d.scrollTop -= dy; });
+  const end = () => { if (pd && moved > 8) swallowT = performance.now() + 350; pd = null; }; d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
+  d.addEventListener('click', e => { if (performance.now() < swallowT) { e.stopPropagation(); e.preventDefault(); swallowT = 0; } }, true);
+  let bd = null; const range = () => d.scrollHeight - d.clientHeight, H = () => b.clientHeight - b.firstChild.offsetHeight;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (_) { } bd = [e.clientX, e.clientY];
+    if (e.target === b) d.scrollTop = range() * (e.offsetY - b.firstChild.offsetHeight / 2) / Math.max(1, H());
+  });
+  b.addEventListener('pointermove', e => { if (!bd) return; const [, dy] = locD(e.clientX - bd[0], e.clientY - bd[1]); bd = [e.clientX, e.clientY]; d.scrollTop += dy * range() / Math.max(1, H()); });
+  b.addEventListener('pointerup', () => bd = null); b.addEventListener('pointercancel', () => bd = null);
+})();
+function devOpen(on) { const el = $('dev'); el.style.display = on ? 'block' : 'none'; $('devWrap').classList.toggle('on', !!on); if (on) { buildDev(); if (document.exitPointerLock) document.exitPointerLock(); } }
 $('dev').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; DEV[k] = e.target.checked; saveDev(); if (k === 'mute' && AU.out) AU.out.gain.value = DEV.mute ? 0 : .9; });
 $('dev').addEventListener('click', e => {
   const a = e.target.dataset.a; if (!a) return; AU.init(); TOUR.on = a === 'tour' ? TOUR.on : (a === 'tourStop' ? false : TOUR.on);
