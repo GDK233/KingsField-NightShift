@@ -1383,9 +1383,10 @@ function itemM(pr, pos, size) {
 function pickUp(p) {
   IN.prop = p; IN.mode = 'inspect'; p.vis = false; IN.dist = .72;
   IN.R = M4.mul(rotX(.25), M4.mul(rotY(-.45), p.pickFace ? rotX(p.pickFace) : rotX(0)));
-  AU.handle(); showInsp(); msgTimer = 0; $('msg').style.opacity = 0;
+  AU.mat(ITEM_MAT[p.key], 'pick'); showInsp(); msgTimer = 0; $('msg').style.opacity = 0;
 }
-function putBack() { if (!IN.prop) return; IN.prop.vis = true; IN.prop = null; IN.mode = null; AU.place(); showInsp(); }
+const ITEM_MAT = { mug: 'ceramic', book: 'book', keys: 'keys', badge: 'plastic', remote: 'plastic', note: 'paper', kettleH: 'metal', photo: 'wood' };
+function putBack() { if (!IN.prop) return; AU.mat(ITEM_MAT[IN.prop.key], 'place'); IN.prop.vis = true; IN.prop = null; IN.mode = null; showInsp(); }
 function showInsp() {
   const box = $('insp'), l = L(), p = IN.prop; box.style.display = p ? 'block' : 'none'; if (!p) return;
   const t = ITEM_TXT[p.key] || [p.nm, ['', '']], i = S.lang === 'zh' ? 1 : 0;
@@ -1635,16 +1636,16 @@ const AU = {
     if (!this.ctx) return; this.stopAmb(); const c = this.ctx;
     const loopNoise = (type, freq, vol, lfo) => {
       const s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol, this.t, 1);
-      s.connect(f); f.connect(g); g.connect(this.out); s.start();
+      s.connect(f); f.connect(g); g.connect(this.ambOut || this.out); s.start();
       if (lfo) { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = lfo; og.gain.value = freq * .5; o.connect(og); og.connect(f.frequency); o.start(); this.amb.push({ s: o, g: og }); }
       this.amb.push({ s, g });
     };
     const drone = (freq, vol, type, filt) => {
       const o = c.createOscillator(); o.type = type || 'sine'; o.frequency.value = freq; const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol, this.t, 1.5);
       if (filt) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filt; o.connect(f); f.connect(g); } else o.connect(g);
-      g.connect(this.out); o.start(); this.amb.push({ s: o, g });
+      g.connect(this.ambOut || this.out); o.start(); this.amb.push({ s: o, g });
     };
-    const traffic = (v) => { const s = c.createBufferSource(); s.buffer = this.bb; s.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 170; const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(v, this.t, 2); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = .045; lg.gain.value = v * .6; l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(this.out); s.start(); l.start(); this.amb.push({ s, g }, { s: l, g: lg }); };
+    const traffic = (v) => { const s = c.createBufferSource(); s.buffer = this.bb; s.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 170; const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(v, this.t, 2); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = .045; lg.gain.value = v * .6; l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(this.ambOut || this.out); s.start(); l.start(); this.amb.push({ s, g }, { s: l, g: lg }); };
     if (kind === 'cctv') { loopNoise('lowpass', 380, .07, .07); drone(50, .03, 'square', 160); drone(100, .006); drone(43.6, .018); drone(44.1, .018); traffic(.06); drone(100, .004, 'sawtooth', 420); }
     if (kind === 'home') { loopNoise('lowpass', 220, .04, .05); drone(50, .012); drone(100, .006); drone(55, .012); drone(55.4, .012); traffic(.03); }
     if (kind === 'pixel') { loopNoise('lowpass', 600, .05, .11); drone(41.2, .04, 'square', 220); drone(61.7, .02, 'triangle'); drone(61.2, .02, 'triangle'); }
@@ -1663,12 +1664,21 @@ Object.assign(AU, {
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .8; this.rev.connect(rg); rg.connect(this.out);
     const bl = sr * 4; this.bb = c.createBuffer(1, bl, sr); const d = this.bb.getChannelData(0); let last = 0; for (let i = 0; i < bl; i++) { last = (last + .02 * (rnd() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
     this.evClock = 0;
+    this.ambOut = c.createGain(); this.ambOut.connect(this.out);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = .002; lim.release.value = .15;
+    this.fxOut = c.createGain(); this.fxOut.gain.value = 3.6; this.fxOut.connect(lim); lim.connect(this.out);
+    this.lastDuck = 0;
+  },
+  duck() { // pull the ambience down for a moment so the foley reads clearly
+    if (!this.ambOut) return; const t = this.t; if (t - this.lastDuck < .06) return; this.lastDuck = t;
+    const g = this.ambOut.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.4, t, .015); g.setTargetAtTime(1, t + .28, .3);
   },
   // a voice: gain -> [lowpass] -> panner -> out (+ reverb send)
-  bus(wet, pan, lp) {
+  bus(wet, pan, lp, fx) {
+    if (fx) this.duck();
     const c = this.ctx, g = c.createGain(), p = c.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1);
     let head = g; if (lp || this.muffle) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.min(lp || 20000, this.muffle || 20000); g.connect(f); head = f; }
-    head.connect(p); p.connect(this.out); if (wet) { const s = c.createGain(); s.gain.value = wet; p.connect(s); s.connect(this.rev); }
+    head.connect(p); p.connect(fx ? this.fxOut : (this.ambOut || this.out)); if (wet) { const s = c.createGain(); s.gain.value = wet; p.connect(s); s.connect(this.rev); }
     return { g, p };
   },
   src(brown, t, dur) { const s = this.ctx.createBufferSource(); s.buffer = brown ? this.bb : this.nb; s.loop = true; s.start(t, rnd() * 1.5); s.stop(t + dur + .1); return s; },
@@ -1755,6 +1765,96 @@ Object.assign(AU, {
     if (mode === 'home') { this.evClock += dt; if (this.evClock >= 1) { this.evClock -= 1; this.muffle = 0; this.tick(); } }
   }
 });
+
+/* ---------------- foley: physical-sounding interaction sounds ----------------
+   Everything is a short noise burst through a resonant filter and/or a few
+   decaying sine "modes", i.e. a tiny physical model of the object being hit. */
+Object.assign(AU, {
+  ok() { return this.ctx && this.ctx.state === 'running' && this.rev; },
+  _e(g, t, a, peak, dec) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + dec); },
+  burst(t, dur, f, q, gain, type, pan, wet) {
+    const s = this.ctx.createBufferSource(); s.buffer = this.nb; const bf = this.filt(type || 'bandpass', f, q || 1), g = this.ctx.createGain(); this._e(g, t, .0015, gain, dur);
+    const v = this.bus(wet == null ? .04 : wet, pan || 0, 0, true); s.connect(bf); bf.connect(g); g.connect(v.g); s.start(t, rnd() * 1.5); s.stop(t + dur + .06);
+  },
+  mode(t, f, dec, amp, type, pan, glide) {
+    const o = this.ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (glide) o.frequency.exponentialRampToValueAtTime(glide, t + dec);
+    const g = this.ctx.createGain(); this._e(g, t, .0012, amp, dec); const v = this.bus(.06, pan || 0, 0, true); o.connect(g); g.connect(v.g); o.start(t); o.stop(t + dec + .06);
+  },
+  scratch(t, dur, f, gain, pan) { // pen / paper friction: noise with a jittery amplitude
+    const s = this.ctx.createBufferSource(); s.buffer = this.nb; const bf = this.filt('bandpass', f, 1.1), g = this.ctx.createGain(), n = Math.max(4, dur * 220 | 0), cur = new Float32Array(n);
+    for (let i = 0; i < n; i++) cur[i] = gain * Math.sin(PI * i / (n - 1)) * (.35 + rnd() * .65);
+    g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(cur, t, dur);
+    const v = this.bus(.05, pan || 0, 0, true); s.connect(bf); bf.connect(g); g.connect(v.g); s.start(t, rnd()); s.stop(t + dur + .05);
+  },
+  // --- desk hardware ---
+  thock(k) { if (!this.ok()) return; k = k || 1; const t = this.t; this.burst(t, .028, 1700, .8, .16 * k, 'bandpass', -.1); this.mode(t, 150, .045, .11 * k); this.burst(t + .075, .012, 4200, 1.6, .045 * k); },
+  relay() { if (!this.ok()) return; const t = this.t; this.burst(t, .006, 6500, 2, .13, 'highpass', .3); this.burst(t + .011, .012, 2400, 3, .07, 'bandpass', .3); this.burst(t + .03, .2, 5200, .6, .035, 'bandpass', 0, .1); },
+  toggle() { if (!this.ok()) return; const t = this.t; this.burst(t, .008, 3600, 2.2, .17); this.mode(t, 950, .025, .03, 'triangle'); this.burst(t + .05, .006, 5200, 2, .07); },
+  piezo(n) { if (!this.ok()) return; for (let i = 0; i < (n || 2); i++) { const t = this.t + i * .13, o = this.ctx.createOscillator(), f = this.filt('bandpass', 2750, 5), g = this.ctx.createGain(); o.type = 'square'; o.frequency.value = 2730 + rnd() * 30; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05, t + .004); g.gain.setValueAtTime(.05, t + .07); g.gain.linearRampToValueAtTime(.0001, t + .08); const v = this.bus(.02, .2, 0, true); o.connect(f); f.connect(g); g.connect(v.g); o.start(t); o.stop(t + .1); } },
+  printer(lines) {
+    if (!this.ok()) return; const t0 = this.t, d = .22 * (lines || 1);
+    for (let i = 0; i < d * 150; i++) this.burst(t0 + i / 150, .004, 2300 + (i % 3) * 300, 4, .03, 'bandpass', -.55, 0);
+    const o = this.ctx.createOscillator(), f = this.filt('bandpass', 640, 3), g = this.ctx.createGain(); o.type = 'square'; o.frequency.value = 320; this._e(g, t0, .01, .012, d); const v = this.bus(0, -.55, 0, true); o.connect(f); f.connect(g); g.connect(v.g); o.start(t0); o.stop(t0 + d + .05);
+  },
+  motor(on) {
+    if (!this.ok()) return;
+    if (on && !this.mot) { const c = this.ctx, o = c.createOscillator(), f = this.filt('lowpass', 420), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 96; l.frequency.value = 7; lg.gain.value = 4; l.connect(lg); lg.connect(o.frequency); g.gain.value = 0; g.gain.setTargetAtTime(.02, this.t, .25); o.connect(f); f.connect(g); g.connect(this.fxOut); o.start(); l.start(); this.mot = { o, l, g }; this.burst(this.t, .05, 900, 2, .1); }
+    if (!on && this.mot) { const m = this.mot; this.mot = null; m.g.gain.setTargetAtTime(0, this.t, .12); m.o.frequency.setTargetAtTime(40, this.t, .2); setTimeout(() => { try { m.o.stop(); m.l.stop(); } catch (e) { } }, 900); this.burst(this.t + .05, .04, 700, 2, .09); }
+  },
+  // --- paper & pen ---
+  paper(kind) {
+    if (!this.ok()) return; const t = this.t;
+    if (kind === 'crumple') { for (let i = 0; i < 26; i++) this.burst(t + rnd() * .55, .008 + rnd() * .02, 3000 + rnd() * 4000, 1.5, .03 + rnd() * .05); return; }
+    if (kind === 'sheets') { this.scratch(t, 1.1, 900, .07, .2); return; }
+    this.scratch(t, .32, 1800, .06, .1); for (let i = 0; i < 6; i++) this.burst(t + rnd() * .3, .006, 4500 + rnd() * 2500, 2, .03);
+  },
+  pen() { if (!this.ok()) return; const t = this.t; this.scratch(t, .06, 3400, .09, .15); this.scratch(t + .08, .17, 3100, .1, .15); this.burst(t, .004, 5000, 2, .04); },
+  stamp() { if (!this.ok()) return; const t = this.t; this.mode(t, 92, .13, .22); this.burst(t, .05, 600, .8, .2, 'lowpass'); this.burst(t, .09, 420, 4, .12); this.burst(t + .004, .01, 3000, 2, .06); },
+  radio() { // squelch, a few unintelligible words, squelch tail
+    if (!this.ok()) return; const c = this.ctx, t0 = this.t, v = this.bus(.05, .35, 3000, true);
+    const hp = this.filt('highpass', 450, .7); hp.connect(v.g);
+    this.burst(t0, .05, 2100, .8, .13, 'bandpass', .35);
+    const s = c.createBufferSource(); s.buffer = this.nb; const sf = this.filt('bandpass', 1800, .6), sg = c.createGain(); sg.gain.setValueAtTime(.0001, t0); sg.gain.linearRampToValueAtTime(.03, t0 + .03); sg.gain.setValueAtTime(.03, t0 + 1.05); sg.gain.linearRampToValueAtTime(.0001, t0 + 1.12); s.connect(sf); sf.connect(sg); sg.connect(hp); s.start(t0); s.stop(t0 + 1.2);
+    let t = t0 + .12; for (let i = 0; i < 4 + (rnd() * 3 | 0); i++) {
+      const d = .08 + rnd() * .12, o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150 + rnd() * 70, t); o.frequency.linearRampToValueAtTime(130 + rnd() * 60, t + d);
+      const f1 = this.filt('bandpass', 650 + rnd() * 300, 5), f2 = this.filt('bandpass', 1150 + rnd() * 500, 6), g = c.createGain(); this._e(g, t, .015, .2, d);
+      o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(hp); o.start(t); o.stop(t + d + .05); t += d + .03 + rnd() * .06;
+    }
+    this.burst(Math.max(t, t0 + 1.0), .12, 2600, .7, .09, 'bandpass', .35);
+  },
+  // --- home ---
+  step(surf) {
+    if (!this.ok()) return; const t = this.t, p = (rnd() - .5) * .3;
+    if (surf === 'tile') { this.burst(t, .02, 3200, 1.5, .05, 'bandpass', p); this.mode(t, 190, .03, .04); }
+    else if (surf === 'carpet') { this.burst(t, .08, 380, .7, .2, 'lowpass', p); this.mode(t, 90, .05, .04); }
+    else if (surf === 'gravel') { for (let i = 0; i < 8; i++) this.burst(t + rnd() * .07, .007, 2500 + rnd() * 3000, 2, .07, 'bandpass', p); this.burst(t, .05, 250, .7, .14, 'lowpass', p); }
+    else { this.mode(t, 105, .07, .07); this.burst(t, .035, 650, 1, .05, 'lowpass', p); if (rnd() < .18) this.mode(t + .05, 330, .25, .012, 'sawtooth', p, 250); }
+  },
+  mat(m, kind) {
+    if (!this.ok()) return; const t = this.t, put = kind === 'place', A = put ? 1 : .6;
+    if (!put) this.scratch(t, .18, 1300, .06);
+    const T2 = t + (put ? 0 : .05);
+    switch (m) {
+      case 'ceramic': this.mode(T2, 2150, .22, .05 * A); this.mode(T2, 3320, .16, .03 * A); this.mode(T2, 5180, .09, .016 * A); this.burst(T2, .004, 6000, 2, .05 * A); if (put) this.mode(T2, 160, .05, .07); break;
+      case 'keys': for (let i = 0; i < (put ? 9 : 6); i++) this.mode(T2 + rnd() * .12, 3000 + rnd() * 4200, .06 + rnd() * .1, .012 + rnd() * .012); this.burst(T2, .06, 5200, .8, .03); break;
+      case 'metal': this.mode(T2, 520, .45, .05 * A); this.mode(T2, 1390, .3, .03 * A); this.mode(T2, 2960, .18, .018 * A); this.burst(T2, .01, 3000, 2, .05 * A); break;
+      case 'plastic': this.burst(T2, .01, 3000, 3, .11 * A); this.mode(T2, 1500, .03, .03 * A); if (put) this.mode(T2, 200, .03, .05); break;
+      case 'wood': this.burst(T2, .06, 900, 6, .12 * A); this.mode(T2, 310, .06, .06 * A); break;
+      case 'paper': this.scratch(T2, .28, 2200, .07); for (let i = 0; i < 4; i++) this.burst(T2 + rnd() * .25, .006, 5000, 2, .025); break;
+      case 'book': this.scratch(T2, .22, 1800, .05); if (put) { this.mode(T2 + .02, 120, .09, .12); this.burst(T2 + .02, .05, 500, .8, .1, 'lowpass'); } break;
+      default: this.scratch(T2, .3, 700, .13); if (put) this.burst(T2, .06, 300, .7, .14, 'lowpass');
+    }
+  },
+  snapback() { // a wrong thing snapping back to how it was: a swell sucked in, then cut dead
+    if (!this.ok()) return; const c = this.ctx, t = this.t, s = c.createBufferSource(); s.buffer = this.nb; const f = this.filt('bandpass', 300, 1.2), g = c.createGain(), v = this.bus(.25, 0, 0, true);
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3200, t + .38); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.14, t + .38); g.gain.setValueAtTime(.0001, t + .385);
+    s.connect(f); f.connect(g); g.connect(v.g); s.start(t); s.stop(t + .4); this.mode(t + .385, 70, .25, .22); this.burst(t + .385, .008, 4000, 2, .08);
+  },
+  typekey(kind) { if (!this.ok()) return; const t = this.t, f = kind === 'r' ? 1700 : kind === 'm' ? 3000 : 2400, a = kind === 'm' ? .5 : 1; this.burst(t, .012, f, 2, .09 * a); this.mode(t, 170, .03, .05 * a); this.burst(t + .022, .008, 5200, 2, .03 * a); },
+  ding() { if (!this.ok()) return; const t = this.t; this.mode(t, 2637, .7, .035); this.mode(t, 3956, .45, .015); }
+});
+// every ordinary UI button: a small toggle-switch click
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.classList.contains('key') && !b.classList.contains('opt') && !b.closest('#tbtns')) { AU.init(); AU.toggle(); } }, true);
 
 /* ------------------------------ UI -------------------------------- */
 function showScreen(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id || (id === 'hud' && s.id === 'hud')); $('deskCv').style.display = id === 'cctv' ? 'block' : 'none'; }
@@ -1843,7 +1943,7 @@ function drawBoothMap() {
 }
 function buildCamBtns() {
   const b = $('camBtns'); b.innerHTML = '';
-  CAMS.forEach((_, i) => { const e = document.createElement('button'); e.className = 'key' + (i === CC.cam ? ' cur' : ''); e.innerHTML = `${i + 1}<span class="led"></span><span class="lbl"></span>`; e.lastChild.textContent = L().cams[i].split(/ [&·]| /)[0]; e.title = L().cams[i]; e.onclick = () => switchCam(i); b.appendChild(e); });
+  CAMS.forEach((_, i) => { const e = document.createElement('button'); e.className = 'key' + (i === CC.cam ? ' cur' : ''); e.innerHTML = `${i + 1}<span class="led"></span><span class="lbl"></span>`; e.lastChild.textContent = L().cams[i].split(/ [&·]| /)[0]; e.title = L().cams[i]; e.onclick = () => { AU.thock(); switchCam(i); }; b.appendChild(e); });
   if ($('thumbs')) buildThumbs();
 }
 function drawScare(C, tpl) {
@@ -1963,12 +2063,12 @@ function startNight(n) {
   CC.forced = [...S.carry]; S.carry = [];
   showScreen('cctv'); layoutCCTV(); $('log').innerHTML = ''; closeMenu(); setReporting(false);
   logMsg(L().start1); buildCamBtns(); drawBoothMap(); updOSD(); renderForms();
-  AU.ambient('cctv'); AU.stat(.4, .1); fadeTo(0);
+  AU.ambient('cctv'); AU.motor(false); AU.relay(); AU.stat(.3, .04); fadeTo(0);
 }
 function logMsg(t, cls) {
   const d = document.createElement('div'); d.textContent = fmtTime(CC.time) + ' ' + t; if (cls) d.className = cls;
   const lg = $('log'); lg.insertBefore(d, lg.firstChild); while (lg.children.length > 12) lg.removeChild(lg.lastChild);
-  if (AU.ctx) AU.noise(.16, .025, 'bandpass', 3200, 1.5);
+  AU.printer(1);
 }
 function fmtTime(m) { const h = Math.floor(m / 60), mm = Math.floor(m % 60); return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); }
 function renderForms() { drawForm(); }
@@ -2003,7 +2103,7 @@ function updOSD() {
   $('btnFF').textContent = CC.ff ? l.ffOn : l.ff; $('btnFF').classList.toggle('on', CC.ff);
 }
 function switchCam(i) {
-  if (S.mode !== 'cctv' || i === CC.cam) return; CC.cam = i; CC.st = 1; AU.stat(.18, .09); closeMenu(); if (CC.reporting) setReporting(true);
+  if (S.mode !== 'cctv' || i === CC.cam) return; CC.cam = i; CC.st = 1; AU.relay(); AU.stat(.1, .022); closeMenu(); if (CC.reporting) setReporting(true);
   // the figure gets closer every time you look at it again
   const fig = PARK.by.figure; if (fig.vis && fig.anom && camsSeeing([fig.p[0], 1, fig.p[2]]).includes(i)) { const cm = CAMS[i]; const dx = cm.eye[0] - fig.p[0], dz = cm.eye[2] - fig.p[2], d = Math.hypot(dx, dz); if (d > 4) { fig.p[0] += dx / d * .9; fig.p[2] += dz / d * .9; } fig.r[1] = Math.atan2(dx, dz); }
   buildCamBtns(); drawBoothMap(); updOSD();
@@ -2012,7 +2112,8 @@ function setReporting(on) {
   CC.reporting = on; $('feed').classList.toggle('reporting', on); $('btnReport').classList.toggle('armed', on); $('hintBar').textContent = on ? (IS_TOUCH ? L().pickObjT : L().pickObj) : '';
 }
 function tryReport() {
-  if (S.mode !== 'cctv') return; if (CC.forms <= 0) { logMsg(L().noForms, 'bad'); AU.beep(220); return; }
+  if (S.mode === 'cctv' && CC.forms > 0 && !CC.menuOpen) { AU.thock(1.4); AU.toggle(); }
+  if (S.mode !== 'cctv') return; if (CC.forms <= 0) { logMsg(L().noForms, 'bad'); AU.thock(1.2); AU.piezo(2); return; }
   if (CC.menuOpen) { closeMenu(); return; }
   setReporting(!CC.reporting);
 }
@@ -2022,7 +2123,7 @@ function feedClick(e) {
   const cu = u - .5, cvv = v - .5, k = 1 + .09 * (cu * cu + cvv * cvv) * 4; u = .5 + cu * k; v = .5 + cvv * k;
   const fb = fbo('pick', 400, 300); const cm = CAMS[CC.cam];
   const p = pickNear(PARK, { eye: cm.eye, at: cm.at, fov: 1.05 }, fb, u * fb.w, v * fb.h);
-  if (!p || !p.pick) { logMsg(L().nothing); AU.beep(330); return; }
+  if (!p || !p.pick) { logMsg(L().nothing); AU.piezo(1); return; }
   CC.picked = p; openMenu();
 }
 function openMenu() {
@@ -2031,21 +2132,21 @@ function openMenu() {
   add('h3', null, l.formTitle);
   for (const [k, v] of [[l.fCam, `CH${String(CC.cam + 1).padStart(2, '0')} ${l.cams[CC.cam]}`], [l.fTime, fmtTime(CC.time)], [l.fObj, nameOf(p)]]) { const r = add('div', 'row'); const b = document.createElement('b'); b.textContent = k; const h = document.createElement('span'); h.className = 'hand'; h.textContent = v; r.append(b, h); }
   add('div', 'row', l.fNature).style.marginTop = '10px';
-  CAT_KEYS.forEach((k, i) => { const b = add('button', 'opt'); b.innerHTML = '<span class="box"></span><span></span>'; b.lastChild.textContent = (i + 1) + '. ' + l.cats[k]; b.onclick = () => { if (b.classList.contains('ticked')) return; b.classList.add('ticked'); if (AU.ctx) AU.noise(.12, .05, 'bandpass', 2400, 1); setTimeout(() => fileReport(k), 420); }; });
-  const v = add('button', 'void', l.cancel); v.onclick = closeMenu;
-  m.style.display = 'block'; CC.menuOpen = true; setReporting(false);
+  CAT_KEYS.forEach((k, i) => { const b = add('button', 'opt'); b.innerHTML = '<span class="box"></span><span></span>'; b.lastChild.textContent = (i + 1) + '. ' + l.cats[k]; b.onclick = () => { if (b.classList.contains('ticked')) return; b.classList.add('ticked'); AU.pen(); setTimeout(() => fileReport(k), 420); }; });
+  const v = add('button', 'void', l.cancel); v.onclick = () => { AU.paper('crumple'); closeMenu(); };
+  m.style.display = 'block'; CC.menuOpen = true; setReporting(false); AU.paper('slide');
 }
 function closeMenu() { $('catMenu').style.display = 'none'; CC.menuOpen = false; }
 function nameOf(p) { return p.nm[S.lang === 'zh' ? 1 : 0]; }
 function fileReport(cat) {
-  closeMenu(); const p = CC.picked; if (!p) return; CC.forms--; const entry = { nm: p.nm, cat, ok: null }; CC.entries.push(entry); renderForms(); logMsg(L().filing); AU.beep(1200);
+  closeMenu(); const p = CC.picked; if (!p) return; CC.forms--; const entry = { nm: p.nm, cat, ok: null }; CC.entries.push(entry); renderForms(); AU.stamp(); logMsg(L().filing);
   CC.st = 1.3; const ok = p.anom && p.anom.cat === cat;
   setTimeout(() => {
     if (S.mode !== 'cctv') return;
     entry.ok = ok; if (DEV.infForms) { CC.forms = 3; CC.entries = CC.entries.slice(-2); } renderForms();
-    if (ok) { clearAnom(PARK, p); CC.active = CC.active.filter(a => a !== p); CC.correct++; logMsg(L().ok(nameOf(p)), 'ok'); AU.good(); CC.st = .8; }
+    if (ok) { clearAnom(PARK, p); CC.active = CC.active.filter(a => a !== p); CC.correct++; logMsg(L().ok(nameOf(p)), 'ok'); AU.printer(2); CC.st = .8; }
     else {
-      CC.falses++; logMsg(L().bad(nameOf(p)), 'bad'); AU.bad();
+      CC.falses++; logMsg(L().bad(nameOf(p)), 'bad'); AU.radio();
       if (CC.falses === 2) logMsg(L().warn, 'bad');
       if (CC.falses >= 3) { jumpscare(); return; }
       // a false report draws the figure nearer
@@ -2118,6 +2219,7 @@ function updCCTV(dt) {
   if (CC.time >= 360 && !CC.ending) endNight();
 }
 function endNight() {
+  AU.motor(false); CC.ff = false;
   CC.ending = true; setReporting(false); closeMenu();
   const missed = CC.active.filter(p => p.anom).map(p => p.anom.def.k);
   S.homeCarry = missed;
@@ -2162,7 +2264,7 @@ function moveFPS(dt, colliders, speed) {
     const cx = clamp(P.pos[0], b[0], b[1]), cz = clamp(P.pos[2], b[2], b[3]); const dx = P.pos[0] - cx, dz = P.pos[2] - cz, d2 = dx * dx + dz * dz, R = .28;
     if (d2 < R * R) { if (d2 > 1e-9) { const d = Math.sqrt(d2); P.pos[0] = cx + dx / d * R; P.pos[2] = cz + dz / d * R; } else { const o = [P.pos[0] - b[0], b[1] - P.pos[0], P.pos[2] - b[2], b[3] - P.pos[2]]; const m = Math.min(...o); if (m === o[0]) P.pos[0] = b[0] - R; else if (m === o[1]) P.pos[0] = b[1] + R; else if (m === o[2]) P.pos[2] = b[2] - R; else P.pos[2] = b[3] + R; } }
   }
-  if (moving) { P.bob += dt * 9; P.stepT -= dt; if (P.stepT <= 0) { P.stepT = .42; AU.step(); } } else P.bob *= .9;
+  if (moving) { P.bob += dt * 9; P.stepT -= dt; if (P.stepT <= 0) { P.stepT = .42; AU.step(S.mode === 'pixel' || S.mode === 'walk' ? 'gravel' : P.pos[0] < 0 ? 'wood' : P.pos[2] < .4 ? 'tile' : 'carpet'); } } else P.bob *= .9;
   return moving;
 }
 /* ---- touch controls: left stick walks, right side looks / turns the held item ---- */
@@ -2216,10 +2318,11 @@ function homeInteract() {
     sleep(); return;
   }
   if (p.key === 'frontdoor') { msg(L().doorMsg); return; }
-  if (p.anom) { clearAnom(HOME, p); HM.found++; HM.flash = .9; AU.good(); AU.stat(.25, .08); msg(L().fixed); updHomeInfo(); HM.warned = false; }
-  else { msg(L().normal, 1.8); AU.beep(300); }
+  if (p.anom) { clearAnom(HOME, p); HM.found++; HM.flash = .9; AU.snapback(); AU.stat(.2, .05); msg(L().fixed); updHomeInfo(); HM.warned = false; }
+  else { msg(L().normal, 1.8); AU.mat('cloth', 'pick'); }
 }
 function sleep() {
+  AU.paper('sheets');
   if (IN.prop) putBack();
   S.mode = 'card'; document.exitPointerLock && document.exitPointerLock(); AU.stopAmb();
   // anything still wrong at home comes back to the park
@@ -2319,7 +2422,7 @@ function dreamTick(dt) {
   }
   for (const l of DR.lines) {
     l.t += dt;
-    if (l.shown < l.full.length) { const prev = l.shown | 0; l.shown = Math.min(l.full.length, l.shown + dt * (S.lang === 'zh' ? 12 : 30)); if ((l.shown | 0) !== prev && (l.shown | 0) % 2 === 0 && l.full[l.shown | 0] !== ' ') AU.blip(l.kind); }
+    if (l.shown < l.full.length) { const prev = l.shown | 0; l.shown = Math.min(l.full.length, l.shown + dt * (S.lang === 'zh' ? 12 : 30)); if ((l.shown | 0) !== prev && l.full[l.shown | 0] !== ' ' && ((l.shown | 0) % 2 === 0 || S.lang === 'zh')) AU.typekey(l.kind); if ((l.shown | 0) >= l.full.length && prev < l.full.length && l.kind !== 'm') AU.ding(); }
     let txt = l.full.slice(0, l.shown | 0);
     if (l.glitch > 0) { l.glitch -= dt; txt = [...txt].map(ch => ch === ' ' || rnd() < .6 ? ch : GL[rnd() * GL.length | 0]).join(''); } else if (rnd() < .002) l.glitch = .15;
     l.tx.textContent = txt;
@@ -2397,10 +2500,10 @@ function updTitle(dt) {
 addEventListener('keydown', e => {
   KEYS[e.code] = true;
   if (S.mode === 'cctv') {
-    if (/^Digit[1-6]$/.test(e.code) && !CC.menuOpen) switchCam(+e.code.slice(5) - 1);
+    if (/^Digit[1-6]$/.test(e.code) && !CC.menuOpen) { AU.thock(); switchCam(+e.code.slice(5) - 1); }
     else if (/^Digit[1-5]$/.test(e.code) && CC.menuOpen) fileReport(CAT_KEYS[+e.code.slice(5) - 1]);
     if (e.code === 'KeyR') tryReport();
-    if (e.code === 'KeyF') { CC.ff = !CC.ff; updOSD(); }
+    if (e.code === 'KeyF') { CC.ff = !CC.ff; AU.thock(); AU.motor(CC.ff); updOSD(); }
     if (e.code === 'Escape') { closeMenu(); setReporting(false); }
     if (e.code === 'ArrowRight') switchCam((CC.cam + 1) % 6); if (e.code === 'ArrowLeft') switchCam((CC.cam + 5) % 6);
   }
@@ -2415,12 +2518,12 @@ addEventListener('keyup', e => { KEYS[e.code] = false; });
 addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
 $('feed').addEventListener('click', feedClick);
 $('btnReport').onclick = tryReport;
-$('btnFF').onclick = () => { CC.ff = !CC.ff; updOSD(); };
+$('btnFF').onclick = () => { CC.ff = !CC.ff; AU.thock(); AU.motor(CC.ff); updOSD(); };
 $('mapCv').addEventListener('click', e => {
   const x = e.offsetX / e.target.clientWidth * 360, y = e.offsetY / e.target.clientHeight * 270; const m = CC.mapXZ; if (!m) return;
   let best = -1, bd = 1e9; CAMS.forEach((c, i) => { const d = Math.hypot(m.X(c.eye[0]) - x, m.Z(c.eye[2]) - y); if (d < bd) { bd = d; best = i; } }); if (bd < 30) switchCam(best);
 });
-$('btnStart').onclick = () => { AU.init(); AU.beep(600); S.mode = 'brief'; showScreen('brief'); drawBrief(); };
+$('btnStart').onclick = () => { AU.init(); S.mode = 'brief'; showScreen('brief'); drawBrief(); };
 $('devBtn').onclick = () => devOpen(true);
 $('btnReset').onclick = () => { S.loop = 0; save('kf_loop', 0); applyLang(); };
 $('briefGo').onclick = () => { AU.init(); card(L().night(1), "00:00 · KING'S FIELD", null, () => startNight(1), 2200); };
