@@ -1,38 +1,73 @@
-# King's Field — Night Shift · 国王草地·夜班
+# King's Field — Night Shift
 
-A first-person, low-poly horror game set in a real children's playground in London. It runs in the browser.
-一个基于伦敦真实儿童游乐场的网页第一人称低多边形恐怖游戏。
+**[▶ Play in your browser](https://gdk233.github.io/KingsField-NightShift/)** · [中文说明](#中文说明)
 
-You are the night guard at King's Field playground in Hampton Wick (Church Grove, KT1, 51.4117 −0.3130). Watch six CCTV cameras and report everyday objects that are no longer the way they were, but you only get three report forms a night. Then walk home and find what followed you. After the third night, the world turns into black-and-white pixels, and the loop begins.
+A first-person, low-poly horror game set in a real children's playground in London.
 
-你是汉普顿威克国王草地游乐场的夜班保安。你要盯着 6 个监控摄像头，上报那些变得不对劲的日常物件，但每晚只有 3 张上报单。下班回家后，你会发现有东西跟着你回来了。第三夜之后，世界变成黑白像素，循环开始。
+You are the night guard at King's Field playground in Hampton Wick, London. From midnight to 6 a.m. you watch six CCTV cameras for everyday things that are no longer the way they were. You only have three report forms a night. Whatever you don't report follows you home.
 
-## Play / 游玩
+## How it plays
 
-- **Online / 在线：** open the GitHub Pages link of this repository. / 打开本仓库的 GitHub Pages 链接。
-- **Locally on Windows / 本地（Windows）：** double-click `play.bat`. It starts a small local server and opens the game. / 双击 `play.bat`，会启动本地小服务器并打开游戏。
-- Opening `index.html` directly also works, but browsers then block the hand-drawn textures on 3D objects. / 直接双击 `index.html` 也能玩，但浏览器会拦截 3D 物体上的手绘贴图。
+1. **Night shift.** Switch between six cameras. When something has moved, vanished, appeared, changed or starts moving by itself, click it and file a report. Three false reports and your shift ends badly.
+2. **Home.** Walk around your flat, find what is wrong, and pick things up to turn them over in your hands. Then go to sleep.
+3. **After the third night,** the world turns black-and-white, and the loop begins.
 
-Desktop browser (Chrome, Edge or Firefox), mouse and keyboard, headphones recommended. English first; switch to 中文 at the top right.
-需要桌面浏览器（Chrome / Edge / Firefox）和键鼠，建议戴耳机。默认英文，右上角可切换中文。
+A run takes about 20–30 minutes. Use a desktop browser with mouse and keyboard. Headphones are recommended.
 
-## Controls / 操作
+## Controls
 
-| | |
+| Where | Keys |
 | --- | --- |
-| CCTV / 监控 | `1`–`6` or click the map to switch cameras · `R` report · `F` skip time / 切换摄像头、上报、快进 |
-| Home & pixel level / 家与像素关卡 | Click to look around · `WASD` move · `E` something's off / sleep · `F` pick up / 点击锁定视角、移动、检查/睡觉、拿起 |
-| Holding an item / 拿着物件 | Mouse to turn it any way · wheel to zoom · `F` hold in hand · `Q` or right-click put it back / 鼠标任意转动、滚轮缩放、拿在手上、放回 |
-| Developer tools / 开发者工具 | `F2` (or `` ` ``), or add `?dev` to the address: auto play-through, gentle mode, jump to any stage / 自动试玩、温和模式、跳转任意阶段 |
+| CCTV | `1`–`6` or click the map to switch cameras · `R` report · `F` skip time |
+| Home / pixel level | Click to look around · `WASD` move · `E` inspect / sleep · `F` pick up |
+| Holding an item | Move the mouse to turn it · wheel to zoom · `Q` or right-click to put it back |
+| Developer tools | `F2` or add [`?dev`](https://gdk233.github.io/KingsField-NightShift/?dev) to the address: auto play-through, gentle mode, jump to any stage |
 
-## How it's made / 制作
+## Run it locally
 
-- One HTML file, plain WebGL2 and the Web Audio API. No engine, no build step, no Flash, no external assets.
-  单个 HTML 文件，原生 WebGL2 和 Web Audio，不依赖引擎，无需构建，不用 Flash，没有外部素材。
-- The low-poly models, fog, lighting, shadows and all the sound (trains, foxes, planes, traffic) are generated in code.
-  低多边形模型、雾、灯光、阴影和所有声音（火车、狐狸、飞机、车流）都由代码生成。
-- The hand-drawn art in `art/` (title, handbook, CCTV map, incident form, scare face, the child's drawings, the figure, cat and tree cutouts) is original and drawn by the author.
-  `art/` 里的手绘画（标题、手册、监控地图、上报表、惊吓脸、儿童画、人影、猫和树的纸片）均为作者原创手绘。
-- Any PNG placed in `art/` under a slot name replaces the built-in version.
-  在 `art/` 里放入同名 PNG，就会替换游戏内置的版本。
-  Slots / 素材位: `title handbook map form scare notice notice_b cafe drawing drawing_b window window_b clock photo photo_back parkmap parkmap_b badge badge_back note_1 note_2 note_back sprite_figure sprite_cat sprite_tree tex_brick tex_roof tex_grass tex_rubber tex_path tex_concrete tex_wall tex_wood tex_tile tex_carpet tex_brush px_ground px_path px_sign_0 px_sign_1 px_sign_2 px_sign_3`
+Download the repository, then double-click `play.bat` (Windows). It starts a small local server and opens the game. Opening `index.html` directly also works, but the browser will then block the hand-drawn textures on 3D objects.
+
+## How it's made
+
+- One HTML file using WebGL2 and the Web Audio API. There is no engine, no build step and no external libraries.
+- The low-poly models, fog, lighting, shadows and every sound (trains, foxes, planes, traffic) are generated in code.
+- All the hand-drawn art in `art/` is original.
+- The location is real. The events are fiction.
+
+<details>
+<summary>Replacing the art</summary>
+
+Put a PNG in `art/` named after a slot, and it replaces the built-in version:
+
+`title` `handbook` `map` `form` `scare` `notice` `notice_b` `cafe` `drawing` `drawing_b` `window` `window_b` `clock` `photo` `photo_back` `parkmap` `parkmap_b` `badge` `badge_back` `note_1` `note_2` `note_back` `sprite_figure` `sprite_cat` `sprite_tree` `tex_brick` `tex_roof` `tex_grass` `tex_rubber` `tex_path` `tex_concrete` `tex_wall` `tex_wood` `tex_tile` `tex_carpet` `tex_brush` `px_ground` `px_path` `px_sign_0`–`px_sign_3`
+
+</details>
+
+---
+
+## 中文说明
+
+**[▶ 在浏览器中游玩](https://gdk233.github.io/KingsField-NightShift/)**
+
+一款以伦敦真实儿童游乐场为舞台的第一人称低多边形恐怖游戏。
+
+你是汉普顿威克国王草地游乐场的夜班保安。从午夜到早上 6 点，你要通过 6 个监控摄像头，找出那些"和原来不一样"的日常物件。每晚只有 3 张上报单，没上报的东西会跟你回家。
+
+**流程**
+
+1. **值夜班：** 切换摄像头。发现物件被移动、消失、新出现、改变或自己在动时，点击它并上报。错报 3 次，这一夜就会以不好的方式结束。
+2. **回家：** 在公寓里走动，找出不对劲的地方；也可以把小物件拿起来翻转查看。然后上床睡觉。
+3. **第三夜之后：** 世界变成黑白像素，循环开始。
+
+一轮大约 20–30 分钟。需要桌面浏览器和键鼠，建议戴耳机。右上角可以切换中文。
+
+**操作**
+
+- 监控：`1`–`6` 或点击地图切换摄像头 · `R` 上报 · `F` 快进
+- 家 / 像素关卡：点击锁定视角 · `WASD` 移动 · `E` 检查 / 睡觉 · `F` 拿起
+- 拿着物件：移动鼠标转动 · 滚轮缩放 · `Q` 或右键放回
+- 开发者工具：按 `F2`，或在网址后加 `?dev`，可以自动试玩、开温和模式、跳转到任意阶段
+
+**本地运行：** 下载仓库后双击 `play.bat`（Windows）。
+
+**制作：** 单个 HTML 文件，使用 WebGL2 和 Web Audio，不依赖任何引擎或外部库。模型、灯光、雾和所有声音都由代码生成；`art/` 中的手绘画均为原创。地点真实，故事虚构。
