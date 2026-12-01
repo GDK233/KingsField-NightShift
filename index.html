@@ -1620,7 +1620,35 @@ const AU = {
   },
   stat(d, v) { this.noise(d || .25, v || .12, 'bandpass', 2500, .5); },
   beep(f) { this.tone(f || 880, .12, .06, 'square'); },
-  bell() { for (const [f, v] of [[196, .12], [392, .06], [466, .04], [587, .035], [784, .02]]) this.tone(f, 4.5, v, 'sine', null, .005); },
+  // St John's, across Church Grove: one strike on the hour (quieter while time is fast-forwarding)
+  bell(vol) { if (!this.ctx) return; this.bellStrike(this.t + .05, 0, vol == null ? 1 : vol); },
+  bellBus() {
+    if (this.bb2) return this.bb2; const c = this.ctx;
+    const inp = c.createGain(), sh = c.createWaveShaper(), cur = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cur[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); } sh.curve = cur; sh.oversample = '2x';
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .4; comp.knee.value = 10;
+    const lp = this.filt('lowpass', 7000, .5), hp = this.filt('highpass', 90, .7), dry = c.createGain(), wet = c.createGain(); dry.gain.value = .55; wet.gain.value = .32;
+    inp.connect(hp); hp.connect(sh); sh.connect(comp); comp.connect(lp); lp.connect(dry); dry.connect(this.out); lp.connect(wet); if (this.rev) wet.connect(this.rev);
+    return this.bb2 = inp;
+  },
+  bellStrike(t, i, vol) {
+    const c = this.ctx, f = 233, out = this.bellBus(), A = (i ? .9 : 1) * (vol == null ? 1 : vol);
+    // bell partials: ratio to the strike note, amplitude, decay (s). Each is a detuned stereo pair for width and body.
+    const P = [[.5, .13, 7], [1, .3, 6], [1.183, .28, 5], [1.506, .22, 3.4], [2.0, .44, 4.2], [2.514, .27, 2.6], [2.662, .23, 2.4], [3.011, .25, 2.1], [4.166, .18, 1.5], [5.433, .12, 1], [6.796, .08, .75], [8.2, .055, .55]];
+    for (const [r, a, d] of P) for (const side of [-1, 1]) {
+      const o = c.createOscillator(), g = c.createGain(), pn = c.createStereoPanner();
+      o.frequency.value = f * r * (1 + side * (.0012 + rnd() * .0015)); pn.pan.value = side * .55;
+      const amp = a * .5 * A;
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(amp, t + .003); g.gain.exponentialRampToValueAtTime(amp * .6, t + .12); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(pn); pn.connect(out); o.start(t); o.stop(t + d + .05);
+    }
+    // the clapper: hard metallic hit plus a short inharmonic ring
+    const s = c.createBufferSource(); s.buffer = this.nb; const bf = this.filt('bandpass', 2300, .7), g = c.createGain();
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1.1 * A, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .1);
+    s.connect(bf); bf.connect(g); g.connect(out); s.start(t, rnd()); s.stop(t + .15);
+    for (const fr of [1870, 2410, 3130, 3720]) { const k = c.createOscillator(), kg = c.createGain(); k.frequency.value = fr * (1 + (rnd() - .5) * .01); kg.gain.setValueAtTime(.0001, t); kg.gain.linearRampToValueAtTime(.07 * A, t + .002); kg.gain.exponentialRampToValueAtTime(.0001, t + .5 + rnd() * .3); k.connect(kg); kg.connect(out); k.start(t); k.stop(t + .9); }
+    if (this.ambOut && A > .5) { const ag = this.ambOut.gain; ag.cancelScheduledValues(t); ag.setTargetAtTime(.75, t, .03); ag.setTargetAtTime(1, t + 1, .6); }
+  },
   creak(v) {
     if (!this.ctx) return; const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(), t = this.t;
     o.type = 'sawtooth'; const f0 = 260 + rnd() * 80; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * .62, t + .55);
@@ -1667,7 +1695,7 @@ Object.assign(AU, {
     this.ambOut = c.createGain(); this.ambOut.connect(this.out);
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = .002; lim.release.value = .15;
     this.fxOut = c.createGain(); this.fxOut.gain.value = 3.6; this.fxOut.connect(lim); lim.connect(this.out);
-    this.lastDuck = 0;
+    this.lastDuck = 0; this.bb2 = null;
   },
   duck() { // pull the ambience down for a moment so the foley reads clearly
     if (!this.ambOut) return; const t = this.t; if (t - this.lastDuck < .06) return; this.lastDuck = t;
@@ -2057,7 +2085,7 @@ function camsSeeing(pt) {
 function startNight(n) {
   S.mode = 'cctv'; S.night = n; save('kf_night', n);
   for (const p of PARK.props) restore(p); for (const l of PARK.lights) { l.on = l.base.on; l.col = [...l.base.col]; }
-  Object.assign(CC, { cam: 0, ff: false, reporting: false, picked: null, st: 1, time: 0, forms: 3, falses: 0, correct: 0, hour: 0, active: [], spawned: 0, entries: [] });
+  Object.assign(CC, { cam: 0, ff: false, reporting: false, picked: null, st: 1, time: 0, forms: 3, falses: 0, correct: 0, hour: 0, half: 0, active: [], spawned: 0, entries: [] });
   const count = [0, 5, 6, 7][n];
   CC.sched = []; for (let i = 0; i < count; i++) CC.sched.push(22 + (i + rnd() * .8) * (300 / count));
   CC.forced = [...S.carry]; S.carry = [];
@@ -2192,7 +2220,7 @@ function updCCTV(dt) {
   const speed = (CC.ff ? 8 : 1.25) * (TOUR.on ? 10 : DEV.speed); // game minutes per second (6h ≈ 4.8 min)
   CC.time = Math.min(360, CC.time + dt * speed);
   if (CC.sched.length && CC.time >= CC.sched[0]) { if (trySpawn()) CC.sched.shift(); else CC.sched[0] += 2; }
-  const h = Math.floor(CC.time / 60); if (h > CC.hour) { CC.hour = h; if (h < 6) { AU.bell(); logMsg(L().hour(String(h).padStart(2, '0'))); } }
+  const h = Math.floor(CC.time / 60); if (h > CC.hour) { CC.hour = h; if (h < 6) { AU.bell(CC.ff || DEV.speed > 1 || TOUR.on ? .3 : 1); logMsg(L().hour(String(h).padStart(2, '0'))); } }
   // animate
   for (const p of PARK.props) {
     if (p.anim === 'swing') { p.r[0] = Math.sin((T - p.t0) * 2.2) * .55 * Math.min(1, (T - p.t0) * .3); if (T - CC.lastCreak > 1.4 && camsSeeing(p.p).includes(CC.cam)) { CC.lastCreak = T; AU.creak(.04); } }
@@ -2224,7 +2252,7 @@ function endNight() {
   const missed = CC.active.filter(p => p.anom).map(p => p.anom.def.k);
   S.homeCarry = missed;
   // anything you didn't report from the park tonight may be waiting at home
-  const l = L(); AU.bell();
+  const l = L(); AU.bell(1);
   setTimeout(() => {
     CC.ending = false; S.mode = 'card'; AU.stopAmb();
     const zh = S.lang === 'zh', day = S.loop > 0 ? 2 : S.night + 1, W = 30;
