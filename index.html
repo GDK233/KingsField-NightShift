@@ -2,13 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>King's Field — Night Shift</title>
 <style>
 :root{--hand:'Ink Free','Segoe Print','Bradley Hand','Comic Sans MS','KaiTi','STKaiti','Kaiti SC',cursive;--mono:Consolas,'Courier New','Microsoft YaHei','PingFang SC',monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;background:#000;color:#cfd6c8;overflow:hidden;font-family:var(--mono);user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;overflow:hidden;touch-action:none}
+html.rot #app{inset:auto;top:0;left:0;transform-origin:0 0}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#touch{display:none}
+html.touch #touch{display:block}
+html.touch #lockHint{display:none!important}
+#joyzone{position:absolute;left:0;top:0;width:38%;height:100%;pointer-events:auto;touch-action:none}
+#joy{position:absolute;left:5%;bottom:8%;width:130px;height:130px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25)}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.35)}
+#look{position:absolute;right:0;top:0;width:62%;height:100%;pointer-events:auto;touch-action:none}
+#tbtns{position:absolute;right:4%;bottom:8%;display:flex;gap:12px;pointer-events:auto}
+#tbtns button{width:58px;height:58px;border-radius:50%;font-size:20px;font-weight:bold;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.6);color:#fff;padding:0;touch-action:none}
 .screen{position:fixed;inset:0;display:none}
 .screen.on{display:block}
 button{font-family:var(--mono);background:#11140f;color:#d8e0cc;border:1px solid #56604c;padding:.55em 1.1em;font-size:15px;cursor:pointer;letter-spacing:.06em}
@@ -52,6 +63,12 @@ button:disabled{opacity:.35;cursor:default}
 #log{flex:1;overflow:hidden;font-size:12px;line-height:1.5;color:#9fab93;border-top:1px solid #2a2f27;padding-top:6px;display:flex;flex-direction:column-reverse}
 #log div{margin-top:2px}
 #log .bad{color:#ff7a66}#log .ok{color:#b9e39a}
+#cctv.compact #side{top:6px;bottom:6px;gap:5px;overflow:auto}
+#cctv.compact #clock{font-size:20px}#cctv.compact #nightLbl{font-size:10px}
+#cctv.compact #formCv{width:auto;height:62px;max-width:100%}
+#cctv.compact #mapCv,#cctv.compact #log{display:none}
+#cctv.compact #camBtns button{font-size:11px;padding:.45em 0}
+#cctv.compact #actBtns button{font-size:12px;padding:.5em .3em}
 #catMenu{position:absolute;display:none;background:#0c0e0bf0;border:1px solid #c8452f;padding:12px;z-index:5;min-width:250px}
 #catMenu .q{font-size:13px;margin-bottom:8px;color:#ffd2c8}
 #catMenu button{display:block;width:100%;margin-top:5px;text-align:left;font-size:13px}
@@ -98,6 +115,7 @@ button:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
+<div id="app">
 <canvas id="gl"></canvas>
 <button id="langBtn">中文</button>
 
@@ -138,6 +156,7 @@ button:disabled{opacity:.35;cursor:default}
   <div id="cross"></div><div id="prompt"></div><div id="info"></div><div id="msg"></div>
   <div id="dream"></div>
   <div id="insp"><div id="inspName"></div><div id="inspDesc"></div><div id="inspHelp"></div></div>
+  <div id="touch"><div id="joyzone"><div id="joy"><div id="knob"></div></div></div><div id="look"></div><div id="tbtns"><button data-k="KeyQ">Q</button><button data-k="KeyF">F</button><button data-k="KeyE">E</button></div></div>
   <div id="lockHint"></div>
 </div>
 
@@ -150,6 +169,7 @@ button:disabled{opacity:.35;cursor:default}
 <div id="dev"></div>
 <div id="dropHint">Drop your PNG here · 把 PNG 拖到这里</div>
 
+</div>
 <script>
 'use strict';
 /* =====================================================================
@@ -164,6 +184,20 @@ const TAU = Math.PI * 2, PI = Math.PI;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
+/* ---- phones: force a landscape picture even when the phone is held upright ---- */
+const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+let ROT = false;
+const VW = () => ROT ? innerHeight : innerWidth, VH = () => ROT ? innerWidth : innerHeight;
+function applyRot() {
+  ROT = IS_TOUCH && innerHeight > innerWidth;
+  document.documentElement.classList.toggle('rot', ROT); document.documentElement.classList.toggle('touch', IS_TOUCH);
+  const a = $('app'); if (!a) return;
+  if (ROT) { a.style.width = innerHeight + 'px'; a.style.height = innerWidth + 'px'; a.style.transform = `translateX(${innerWidth}px) rotate(90deg)`; }
+  else { a.style.width = a.style.height = a.style.transform = ''; }
+}
+applyRot(); addEventListener('resize', applyRot); addEventListener('orientationchange', () => setTimeout(applyRot, 250));
+// screen deltas -> game-space deltas (the game is turned 90° when ROT)
+const locD = (dx, dy) => ROT ? [dy, -dx] : [dx, dy];
 let T = 0; // global time (s)
 
 /* ------------------------------ i18n ------------------------------ */
@@ -186,7 +220,7 @@ const STR = {
     briefSign: '— Parks night desk', briefGo: 'I UNDERSTAND',
     cams: ['GATE', 'SWINGS', 'SLIDE & ROUNDABOUT', 'SANDPIT & SEE-SAW', 'CAFÉ & TABLE TENNIS', 'SKATE PARK'],
     night: n => `NIGHT ${n}`, forms: 'FORMS', report: 'REPORT [R]', ff: 'SKIP TIME [F]', ffOn: 'NORMAL [F]', cancel: 'Cancel',
-    pickObj: 'Click the object on the feed  ·  Esc to cancel', choose: o => `What is wrong with: ${o}?`,
+    pickObj: 'Click the object on the feed  ·  Esc to cancel', pickObjT: 'Tap the object on the feed · tap REPORT again to cancel', choose: o => `What is wrong with: ${o}?`,
     cats: { moved: 'Moved / turned', missing: 'Missing', appeared: 'Appeared (new)', altered: 'Changed (colour, size, words)', moving: 'Moving by itself' },
     filing: 'Filing report…', ok: o => `Confirmed: ${o}. Anomaly removed.`, bad: o => `${o}: nothing wrong. Someone noticed you.`,
     noForms: 'No report forms left tonight.', nothing: 'Nothing there to report.', warn: 'Two false reports. Be careful.',
@@ -226,7 +260,7 @@ const STR = {
     briefSign: '—— 公园夜间值班台', briefGo: '我明白了',
     cams: ['大门', '秋千', '滑梯与旋转盘', '沙坑与跷跷板', '咖啡亭与乒乓球台', '滑板场'],
     night: n => `第 ${n} 夜`, forms: '上报单', report: '上报 [R]', ff: '快进 [F]', ffOn: '正常 [F]', cancel: '取消',
-    pickObj: '在画面中点击物体 · Esc 取消', choose: o => `「${o}」有什么问题？`,
+    pickObj: '在画面中点击物体 · Esc 取消', pickObjT: '在画面中点一下物体 · 再点「上报」取消', choose: o => `「${o}」有什么问题？`,
     cats: { moved: '被移动/转向', missing: '消失', appeared: '新出现', altered: '改变（颜色、大小、文字）', moving: '自己在动' },
     filing: '正在提交…', ok: o => `已确认：${o}。异常已清除。`, bad: o => `${o}：没有异常。有什么注意到了你。`,
     noForms: '今晚的上报单已用完。', nothing: '那里没有可上报的东西。', warn: '已错误上报两次，小心。',
@@ -678,7 +712,7 @@ function post(fb, mode, vp, o) {
 let DPR = 1;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-  const w = Math.round(innerWidth * DPR), h = Math.round(innerHeight * DPR);
+  const w = Math.round(VW() * DPR), h = Math.round(VH() * DPR);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
 
@@ -953,7 +987,7 @@ function artToast() {
     const t = $('artToast'); t.textContent = lines.join('\n'); t.style.opacity = 1; clearTimeout(artToastT); artToastT = setTimeout(() => t.style.opacity = 0, 6000);
   }, 400);
 }
-function applyArt(name, img) {
+function applyArt(name, img, quiet) {
   const a = ART[name]; if (!a) return;
   if (a.kind === 'tex') ARTIMG[name] = img; // kept so the dream can flash it
   try {
@@ -963,11 +997,11 @@ function applyArt(name, img) {
     else if (a.kind === 'detail') DETAIL.update(img);
     else if (a.kind === 'pixsign') { const probe = canvas(4, 4); probe.getContext('2d').drawImage(img, 0, 0, 4, 4); probe.getContext('2d').getImageData(0, 0, 1, 1); ARTIMG[name] = img; setPixSign(PX.loop || 0); }
     ART_ON.add(name); ART_BLOCKED.delete(name);
-  } catch (e) { ART_BLOCKED.add(name); }
-  artToast();
+  } catch (e) { ART_BLOCKED.add(name); quiet = false; }
+  if (!quiet || /[?&]dev\b/.test(location.search)) artToast();
 }
 function loadArtFolder() {
-  for (const name of Object.keys(ART)) { const img = new Image(); img.onload = () => applyArt(name, img); img.src = 'art/' + name + '.png'; }
+  for (const name of Object.keys(ART)) { const img = new Image(); img.onload = () => applyArt(name, img, true); img.src = 'art/' + name + '.png'; }
 }
 let dragDepth = 0;
 addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('dropHint').style.display = 'flex'; });
@@ -1718,7 +1752,7 @@ $('langBtn').onclick = () => { S.lang = S.lang === 'en' ? 'zh' : 'en'; save('kf_
 
 /* title art: hand-drawn overlay */
 function drawTitleArt(C, tpl) {
-  if (!C) { C = $('titleArt'); C.width = innerWidth; C.height = innerHeight; }
+  if (!C) { C = $('titleArt'); C.width = VW(); C.height = VH(); }
   const c = C.getContext('2d'), W = C.width, H = C.height; c.clearRect(0, 0, W, H);
   const shade = () => { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(.55, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
   $('titleBox').classList.toggle('art', !tpl && !!ARTIMG.title);
@@ -1780,7 +1814,7 @@ function buildCamBtns() {
   CAMS.forEach((_, i) => { const e = document.createElement('button'); e.textContent = (i + 1) + ' ' + L().cams[i].split(' ')[0]; e.title = L().cams[i]; e.onclick = () => switchCam(i); if (i === CC.cam) e.className = 'cur'; b.appendChild(e); });
 }
 function drawScare(C, tpl) {
-  if (!C) { C = $('scare'); C.width = innerWidth; C.height = innerHeight; }
+  if (!C) { C = $('scare'); C.width = VW(); C.height = VH(); }
   const c = C.getContext('2d'), W = C.width, H = C.height;
   if (tpl) c.clearRect(0, 0, W, H); else { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); }
   if (!tpl && ARTIMG.scare) { const im = ARTIMG.scare, k = Math.min(W * .95 / im.width, H * .9 / im.height); c.drawImage(im, (W - im.width * k) / 2, H * .53 - im.height * k / 2, im.width * k, im.height * k); hText(c, L().scare, W / 2, H * .1, Math.max(24, 46 * Math.min(W, H) / 700), '#c8452f', 'center'); return; }
@@ -1798,12 +1832,13 @@ function drawScare(C, tpl) {
 const CC = { cam: 0, ff: false, reporting: false, picked: null, st: 0, time: 0, forms: 3, falses: 0, correct: 0, sched: [], hour: 0, mapXZ: null, lastCreak: 0, menuOpen: false };
 const CAT_KEYS = ['moved', 'missing', 'appeared', 'altered', 'moving'];
 function feedRect() {
-  const W = innerWidth, H = innerHeight, side = Math.max(260, Math.min(380, W * .26));
+  const W = VW(), H = VH(), side = H < 560 ? Math.max(170, Math.min(230, W * .24)) : Math.max(230, Math.min(380, W * .26));
   let fw = Math.min(W - side - W * .07, H * .9 * 4 / 3), fh = fw * .75;
   const left = W * .025, top = (H - fh) / 2;
   return { left, top, w: fw, h: fh, side };
 }
 function layoutCCTV() {
+  $('cctv').classList.toggle('compact', VH() < 560);
   const r = feedRect(), f = $('feed'); Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px' });
   const sd = $('side'); sd.style.width = r.side + 'px';
   $('hintBar').style.top = (r.h * .5 + 20) + 'px';
@@ -1826,7 +1861,8 @@ function startNight(n) {
   logMsg(L().start1); buildCamBtns(); drawBoothMap(); updOSD(); renderForms();
   AU.ambient('cctv'); AU.stat(.4, .1); fadeTo(0);
 }
-function logMsg(t, cls) { const d = document.createElement('div'); d.textContent = fmtTime(CC.time) + '  ' + t; if (cls) d.className = cls; const lg = $('log'); lg.insertBefore(d, lg.firstChild); while (lg.children.length > 30) lg.removeChild(lg.lastChild); }
+function logMsg(t, cls) {
+  if ($('cctv').classList.contains('compact') && !CC.reporting) { const hb = $('hintBar'); hb.textContent = t; clearTimeout(logMsg.tm); logMsg.tm = setTimeout(() => { if (!CC.reporting) hb.textContent = ''; }, 3500); } const d = document.createElement('div'); d.textContent = fmtTime(CC.time) + '  ' + t; if (cls) d.className = cls; const lg = $('log'); lg.insertBefore(d, lg.firstChild); while (lg.children.length > 30) lg.removeChild(lg.lastChild); }
 function fmtTime(m) { const h = Math.floor(m / 60), mm = Math.floor(m % 60); return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); }
 function renderForms() { drawForm(); }
 function drawForm(C, tpl) {
@@ -1866,7 +1902,7 @@ function switchCam(i) {
   buildCamBtns(); drawBoothMap(); updOSD();
 }
 function setReporting(on) {
-  CC.reporting = on; $('feed').classList.toggle('reporting', on); $('hintBar').textContent = on ? L().pickObj : '';
+  CC.reporting = on; $('feed').classList.toggle('reporting', on); $('hintBar').textContent = on ? (IS_TOUCH ? L().pickObjT : L().pickObj) : '';
 }
 function tryReport() {
   if (S.mode !== 'cctv') return; if (CC.forms <= 0) { logMsg(L().noForms, 'bad'); AU.beep(220); return; }
@@ -1874,19 +1910,19 @@ function tryReport() {
   setReporting(!CC.reporting);
 }
 function feedClick(e) {
-  if (!CC.reporting) return; const r = $('feed').getBoundingClientRect();
-  let u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height; v = 1 - v;
+  if (!CC.reporting) return; const fd = $('feed'); if (e.target !== fd) return;
+  let u = e.offsetX / fd.clientWidth, v = 1 - e.offsetY / fd.clientHeight;
   const cu = u - .5, cvv = v - .5, k = 1 + .09 * (cu * cu + cvv * cvv) * 4; u = .5 + cu * k; v = .5 + cvv * k;
   const fb = fbo('pick', 400, 300); const cm = CAMS[CC.cam];
   const p = pickNear(PARK, { eye: cm.eye, at: cm.at, fov: 1.05 }, fb, u * fb.w, v * fb.h);
   if (!p || !p.pick) { logMsg(L().nothing); AU.beep(330); return; }
-  CC.picked = p; openMenu(e.clientX, e.clientY);
+  CC.picked = p; openMenu(fd.offsetLeft + e.offsetX, fd.offsetTop + e.offsetY);
 }
 function openMenu(x, y) {
   const m = $('catMenu'), l = L(); m.innerHTML = ''; const q = document.createElement('div'); q.className = 'q'; q.textContent = l.choose(nameOf(CC.picked)); m.appendChild(q);
   CAT_KEYS.forEach((k, i) => { const b = document.createElement('button'); b.textContent = (i + 1) + '. ' + l.cats[k]; b.onclick = () => fileReport(k); m.appendChild(b); });
   const c = document.createElement('button'); c.textContent = l.cancel; c.onclick = closeMenu; c.style.opacity = .7; m.appendChild(c);
-  m.style.display = 'block'; const w = 270, h = 260; m.style.left = Math.min(x + 10, innerWidth - w - 10) + 'px'; m.style.top = Math.min(y + 10, innerHeight - h - 10) + 'px'; CC.menuOpen = true; setReporting(false);
+  m.style.display = 'block'; const w = 270, h = 260; m.style.left = Math.min(x + 10, VW() - w - 10) + 'px'; m.style.top = Math.min(y + 10, VH() - h - 10) + 'px'; CC.menuOpen = true; setReporting(false);
 }
 function closeMenu() { $('catMenu').style.display = 'none'; CC.menuOpen = false; }
 function nameOf(p) { return p.nm[S.lang === 'zh' ? 1 : 0]; }
@@ -1997,7 +2033,8 @@ function moveFPS(dt, colliders, speed) {
   let mx = 0, mz = 0;
   if (KEYS.KeyW || KEYS.ArrowUp) { mx += f[0]; mz += f[2]; } if (KEYS.KeyS || KEYS.ArrowDown) { mx -= f[0]; mz -= f[2]; }
   if (KEYS.KeyD || KEYS.ArrowRight) { mx += r[0]; mz += r[2]; } if (KEYS.KeyA || KEYS.ArrowLeft) { mx -= r[0]; mz -= r[2]; }
-  const l = Math.hypot(mx, mz); const moving = l > 0 && locked;
+  if (JOY.x || JOY.y) { mx += f[0] * JOY.y + r[0] * JOY.x; mz += f[2] * JOY.y + r[2] * JOY.x; }
+  const l = Math.hypot(mx, mz); const moving = l > 0 && (locked || IS_TOUCH);
   if (moving) { const sp = (KEYS.ShiftLeft ? 1.6 : 1) * speed * dt / l; P.pos[0] += mx * sp; P.pos[2] += mz * sp; }
   for (let it = 0; it < 2; it++) for (const b of colliders) {
     const cx = clamp(P.pos[0], b[0], b[1]), cz = clamp(P.pos[2], b[2], b[3]); const dx = P.pos[0] - cx, dz = P.pos[2] - cz, d2 = dx * dx + dz * dz, R = .28;
@@ -2006,6 +2043,22 @@ function moveFPS(dt, colliders, speed) {
   if (moving) { P.bob += dt * 9; P.stepT -= dt; if (P.stepT <= 0) { P.stepT = .42; AU.step(); } } else P.bob *= .9;
   return moving;
 }
+/* ---- touch controls: left stick walks, right side looks / turns the held item ---- */
+const JOY = { x: 0, y: 0, id: null, sx: 0, sy: 0 }, LOOK = { id: null, x: 0, y: 0 };
+$('joyzone').addEventListener('pointerdown', e => { JOY.id = e.pointerId; JOY.sx = e.clientX; JOY.sy = e.clientY; e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); AU.init(); });
+$('look').addEventListener('pointerdown', e => { LOOK.id = e.pointerId; LOOK.x = e.clientX; LOOK.y = e.clientY; e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); AU.init(); });
+addEventListener('pointermove', e => {
+  if (e.pointerId === JOY.id) { const [lx, ly] = locD(e.clientX - JOY.sx, e.clientY - JOY.sy), k = Math.min(1, Math.hypot(lx, ly) / 48) / (Math.hypot(lx, ly) || 1); JOY.x = lx * k; JOY.y = -ly * k; $('knob').style.transform = `translate(${JOY.x * 38}px,${-JOY.y * 38}px)`; }
+  if (e.pointerId === LOOK.id) {
+    const [lx, ly] = locD(e.clientX - LOOK.x, e.clientY - LOOK.y); LOOK.x = e.clientX; LOOK.y = e.clientY;
+    if (IN.mode === 'inspect') rotateItem(lx * .012, ly * .012); else { P.yaw += lx * .006; P.pitch = clamp(P.pitch - ly * .006, -1.3, 1.3); }
+  }
+});
+const endPtr = e => { if (e.pointerId === JOY.id) { JOY.id = null; JOY.x = JOY.y = 0; $('knob').style.transform = ''; } if (e.pointerId === LOOK.id) LOOK.id = null; };
+addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
+for (const b of document.querySelectorAll('#tbtns button')) b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dispatchEvent(new KeyboardEvent('keydown', { code: b.dataset.k })); setTimeout(() => dispatchEvent(new KeyboardEvent('keyup', { code: b.dataset.k })), 60); });
+// Android: go fullscreen and lock landscape on the first tap (iPhone keeps the turned picture)
+addEventListener('pointerdown', () => { if (!IS_TOUCH || document.fullscreenElement) return; const de = document.documentElement; if (de.requestFullscreen) de.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); }, { once: true });
 function fpsCam(h) {
   const eye = [P.pos[0], (h || 1.6) + Math.sin(P.bob) * .035, P.pos[2]];
   const d = [Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)];
@@ -2242,7 +2295,7 @@ $('feed').addEventListener('click', feedClick);
 $('btnReport').onclick = tryReport;
 $('btnFF').onclick = () => { CC.ff = !CC.ff; updOSD(); };
 $('mapCv').addEventListener('click', e => {
-  const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 360, y = (e.clientY - r.top) / r.height * 270; const m = CC.mapXZ; if (!m) return;
+  const x = e.offsetX / e.target.clientWidth * 360, y = e.offsetY / e.target.clientHeight * 270; const m = CC.mapXZ; if (!m) return;
   let best = -1, bd = 1e9; CAMS.forEach((c, i) => { const d = Math.hypot(m.X(c.eye[0]) - x, m.Z(c.eye[2]) - y); if (d < bd) { bd = d; best = i; } }); if (bd < 30) switchCam(best);
 });
 $('btnStart').onclick = () => { AU.init(); AU.beep(600); S.mode = 'brief'; showScreen('brief'); drawBrief(); };
