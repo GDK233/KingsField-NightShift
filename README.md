@@ -36,5 +36,3 @@ Desktop browser (Chrome, Edge or Firefox), mouse and keyboard, headphones recomm
 - Any PNG placed in `art/` under a slot name replaces the built-in version.
   在 `art/` 里放入同名 PNG，就会替换游戏内置的版本。
   Slots / 素材位: `title handbook map form scare notice notice_b cafe drawing drawing_b window window_b clock photo photo_back parkmap parkmap_b badge badge_back note_1 note_2 note_back sprite_figure sprite_cat sprite_tree tex_brick tex_roof tex_grass tex_rubber tex_path tex_concrete tex_wall tex_wood tex_tile tex_carpet tex_brush px_ground px_path px_sign_0 px_sign_1 px_sign_2 px_sign_3`
-
-The location is real, and the events are fiction. / 地点真实，故事虚构。
