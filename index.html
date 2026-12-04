@@ -257,7 +257,7 @@ const STR = {
     formTitle: 'INCIDENT REPORT', fCam: 'CAMERA:', fTime: 'TIME:', fObj: 'OBJECT:', fNature: 'NATURE OF INCIDENT — TICK ONE:',
     pickObj: 'Click the object on the feed  ·  Esc to cancel', pickObjT: 'Tap the object on the feed · tap REPORT again to cancel', choose: o => `What is wrong with: ${o}?`,
     cats: { moved: 'Moved / turned', missing: 'Missing', appeared: 'Appeared (new)', altered: 'Changed (colour, size, words)', moving: 'Moving by itself' },
-    filing: 'Filing report…', ok: o => `Confirmed: ${o}. Anomaly removed.`, bad: o => `${o}: nothing wrong. Someone noticed you.`,
+    filing: 'Filing report…', ok: o => `Confirmed: ${o}. Anomaly removed.`, bad: o => `${o}: nothing wrong. Someone noticed you.`, teenBad: 'Teenagers: just local kids out late. Not an anomaly. Someone noticed you anyway.',
     noForms: 'No report forms left tonight.', nothing: 'Nothing there to report.', warn: 'Two false reports. Be careful.',
     newCam: 'Camera feed lost', start1: 'Shift started. Learn how everything looks.', hour: h => `${h}:00 — the church bell.`,
     sumTitle: '06:00 — shift over', sumC: 'Correct reports', sumW: 'False reports', sumM: 'Not reported',
@@ -298,7 +298,7 @@ const STR = {
     formTitle: '事件报告单', fCam: '摄像头：', fTime: '时间：', fObj: '物体：', fNature: '异常类型（勾选一项）：',
     pickObj: '在画面中点击物体 · Esc 取消', pickObjT: '在画面中点一下物体 · 再点「上报」取消', choose: o => `「${o}」有什么问题？`,
     cats: { moved: '被移动/转向', missing: '消失', appeared: '新出现', altered: '改变（颜色、大小、文字）', moving: '自己在动' },
-    filing: '正在提交…', ok: o => `已确认：${o}。异常已清除。`, bad: o => `${o}：没有异常。有什么注意到了你。`,
+    filing: '正在提交…', ok: o => `已确认：${o}。异常已清除。`, bad: o => `${o}：没有异常。有什么注意到了你。`, teenBad: '青少年：只是附近的孩子在外面晃，不是异常。但还是有什么注意到了你。',
     noForms: '今晚的上报单已用完。', nothing: '那里没有可上报的东西。', warn: '已错误上报两次，小心。',
     newCam: '信号丢失', start1: '开始值班。先记住一切原本的样子。', hour: h => `${h}:00 —— 教堂的钟声。`,
     sumTitle: '06:00 —— 下班', sumC: '正确上报', sumW: '错误上报', sumM: '未上报',
@@ -1175,6 +1175,49 @@ function gPram() { const g = G(); for (const x of [-.35, .35]) for (const z of [
 function gBalloon() { const g = G(); blob(g, [.9, .1, .08], [0, 2.0, 0], [.25, .3, .25], .1); box(g, [.8, .8, .8], [0, 1.0, 0], [.01, 1.75, .01]); return g; }
 function gDoor() { const g = G(); box(g, [.05, .05, .06], [0, 1.05, 0], [1.0, 2.1, .06]); box(g, [.25, .2, .15], [-.55, 1.1, 0], [.1, 2.2, .14]); box(g, [.25, .2, .15], [.55, 1.1, 0], [.1, 2.2, .14]); box(g, [.25, .2, .15], [0, 2.2, 0], [1.2, .1, .14]); box(g, [.8, .7, .3], [.35, 1.0, -.05], [.06, .06, .06]); return g; }
 function gKettle() { const g = G(); cyl(g, [.9, .9, .88], [0, .13, 0], .09, .12, .26, 8); bar(g, [.9, .9, .88], [.1, .12, 0], [.2, .24, 0], .04); box(g, COL.black, [-.12, .2, 0], [.03, .18, .04]); return g; }
+// British "hoodie" teens: harmless background locals who hang around the park after dark. Not anomalies.
+function gTeen(pose, v) {
+  const g = G(), hood = [[.045, .045, .05], [.08, .085, .1], [.11, .11, .12], [.05, .06, .05]][v % 4], leg = [[.2, .2, .22], [.05, .05, .06], [.14, .14, .16], [.24, .23, .22]][(v + 1) % 4], shoe = [.86, .86, .83], dk = [.03, .03, .035], skin = [.28, .22, .2];
+  const sit = pose === 'sit', squat = pose === 'squat', skate = pose === 'skate', walk = pose === 'walkA' ? 1 : pose === 'walkB' ? -1 : 0, hy = sit ? .8 : squat ? .45 : skate ? .86 : .92; // hip height
+  const by = skate ? .14 : 0; // feet stand on the board
+  // legs: joggers + white trainers
+  for (const x of [-.11, .11]) {
+    if (sit) { box(g, leg, [x, hy, .22], [.15, .15, .48]); box(g, leg, [x, hy * .5, .45], [.14, hy, .14]); box(g, shoe, [x, .05, .5], [.14, .1, .28]); }
+    else if (squat) { bar(g, leg, [x * 1.5, hy, -.05], [x * 1.9, .55, .3], .15); bar(g, leg, [x * 1.9, .55, .3], [x * 1.6, .08, .12], .14); box(g, shoe, [x * 1.6, .05, .18], [.14, .1, .28]); }
+    else if (skate) { const fx = x * 2.3; bar(g, leg, [x, hy, 0], [fx * .8, .5, .08], .15); bar(g, leg, [fx * .8, .5, .08], [fx, by + .1, 0], .14); box(g, shoe, [fx, by + .05, .02], [.28, .1, .14]); }
+    else if (walk) { const st = (x < 0 ? 1 : -1) * walk * .26; bar(g, leg, [x, hy, 0], [x, .12, st], .15); box(g, shoe, [x, .05, st + .06], [.14, .1, .28]); }
+    else { const lean = pose === 'lean' ? (x < 0 ? .1 : -.05) : 0; bar(g, leg, [x, hy, 0], [x + lean * .5, .12, lean], .15); box(g, shoe, [x + lean * .5, .05, lean + .06], [.14, .1, .28]); }
+  }
+  // hoodie torso, slouched
+  const ty = hy + .34, sl = sit || squat ? .12 : .04;
+  box(g, hood, [0, ty, sl * .5], [.46, .6, .27], [sl, 0, 0]); box(g, dk, [0, ty - .14, sl + .14], [.3, .16, .02], [sl, 0, 0]); // kangaroo pocket
+  box(g, hood, [0, hy + .02, 0], [.42, .12, .25]);
+  // hood up, face in shadow
+  const hz = sl * 1.6 + .03, hyy = ty + .45;
+  blob(g, hood, [0, hyy, hz - .02], [.17, .19, .19], .12); box(g, dk, [0, hyy - .03, hz + .12], [.17, .2, .06]); box(g, skin, [0, hyy - .08, hz + .1], [.1, .1, .02]);
+  box(g, [.75, .75, .72], [-.05, ty + .2, hz + .16], [.01, .2, .01]); box(g, [.75, .75, .72], [.05, ty + .2, hz + .16], [.01, .2, .01]); // drawstrings
+  // arms
+  if (pose === 'phone' || sit) {
+    for (const x of [-1, 1]) { bar(g, hood, [x * .26, ty + .24, sl], [x * .22, ty - .08, sl + .12], .12); bar(g, hood, [x * .22, ty - .08, sl + .12], [x * .06, ty + .02, sl + .34], .11); }
+    box(g, dk, [0, ty + .04, sl + .38], [.08, .14, .015], [-.6, 0, 0]); // phone
+  } else if (skate) {
+    for (const x of [-1, 1]) bar(g, hood, [x * .26, ty + .24, 0], [x * .62, ty - .05, .05], .11); // arms out for balance
+  } else if (pose === 'lean' || squat || walk) {
+    for (const x of [-1, 1]) bar(g, hood, [x * .26, ty + .24, sl], [x * .16, ty - .12, sl + .16], .12); // hands in the pocket
+  } else {
+    for (const x of [-1, 1]) bar(g, hood, [x * .26, ty + .24, 0], [x * .3, ty - .32, .02], .11);
+  }
+  return g;
+}
+function gBMX() { // a BMX dropped on the grass
+  const g = G(), fr = [.08, .09, .1], tyre = [.02, .02, .02];
+  for (const z of [-.5, .5]) { cyl(g, tyre, [0, .03, z], .3, .3, .05, 12); cyl(g, [.5, .5, .52], [0, .035, z], .05, .05, .06, 6); }
+  bar(g, fr, [0, .06, -.5], [0, .06, .05], .04); bar(g, fr, [0, .06, .05], [0, .06, .5], .04); bar(g, fr, [0, .06, .05], [.05, .06, -.25], .04);
+  box(g, dk3(), [0, .07, -.18], [.08, .03, .22]); bar(g, [.5, .5, .52], [0, .06, .5], [0, .06, .72], .03); bar(g, [.5, .5, .52], [-.32, .08, .72], [.32, .08, .72], .03);
+  return g;
+}
+function dk3() { return [.05, .05, .05]; }
+function gBoard() { const g = G(); box(g, [.12, .1, .09], [0, .11, 0], [.8, .025, .2]); box(g, [.05, .05, .05], [0, .125, 0], [.78, .006, .19]); for (const x of [-.27, .27]) { box(g, [.55, .55, .56], [x, .085, 0], [.05, .03, .16]); for (const z of [-.08, .08]) cyl(g, [.85, .82, .7], [x, .035, z], .033, .033, .03, 8, [PI / 2, 0, 0]); } return g; }
 function gGuard() { const g = gFigure(); box(g, [.7, .7, .2], [0, 1.4, 0], [.48, .82, .26]); box(g, COL.black, [0, 2.2, 0], [.3, .06, .3]); return g; }
 
 /* ------------------------------ park ------------------------------ */
@@ -1279,13 +1322,27 @@ function buildPark() {
   const treeM = upload(spriteGeo(1, 1));
   spots.forEach(([x, z], i) => add(sc, 'treeB' + i, nm('Tree', '树'), treeM, { p: [x, 0, z], s: [4.4 * tsz[i], 5.4 * tsz[i], 1], vis: false, bill: true, treeB: true, tex: TEX.sprite_tree, alias: 'trees' }));
   add(sc, 'church', nm("St John's church", '圣约翰教堂'), gChurch(), { p: [34, 0, 26], r: [0, .3, 0], fogMul: .35, pick: false, noShadow: true });
+  // teens (not anomalies): a group at the picnic table (CAM 5) and two by the skate ramp with a BMX (CAM 6)
+  const TEENS = [
+    ['teenA1', 'sit', 0, [14.9, 0, -3.0], -.9, 'A'], ['teenA2', 'phone', 1, [13.6, 0, -2.4], -.3, 'A'], ['teenA3', 'lean', 2, [15.4, 0, -2.1], -1.7, 'A'],
+    ['teenB1', 'squat', 3, [-15.6, 0, -9.0], -2.4, 'B'], ['teenB2', 'phone', 0, [-16.6, 0, -8.2], 2.6, 'B']
+  ];
+  for (const [k, pose, v, p, ry, grp] of TEENS) add(sc, k, nm('Teenagers', '青少年'), gTeen(pose, v), { p, r: [0, ry, 0], vis: false, teen: grp, alias: 'teens', ph: rnd() * 6 });
+  add(sc, 'bmx', nm('Teenagers', '青少年'), gBMX(), { p: [-15.2, 0, -10.1], r: [0, 1.1, 0], vis: false, teen: 'B', alias: 'teens' });
+  // a teenager who walks through the park now and then (two leg poses swapped as he walks), and a skater on the skate slab
+  add(sc, 'walkerA', nm('Teenagers', '青少年'), gTeen('walkA', 1), { p: [0, 0, 0], vis: false, teen: 'W', alias: 'teens', ph: 0 });
+  add(sc, 'walkerB', nm('Teenagers', '青少年'), gTeen('walkB', 1), { p: [0, 0, 0], vis: false, teen: 'W', alias: 'teens', ph: 0 });
+  add(sc, 'skater', nm('Teenagers', '青少年'), gTeen('skate', 2), { p: [-20.6, .1, -11], r: [0, PI / 2, 0], vis: false, teen: 'S', alias: 'teens', ph: 0 });
+  add(sc, 'skaterRest', nm('Teenagers', '青少年'), gTeen('lean', 2), { p: [-20.6, .1, -11], vis: false, teen: 'S', alias: 'teens', ph: 0 });
+  add(sc, 'board', nm('Teenagers', '青少年'), gBoard(), { p: [-20.6, .1, -11], r: [0, PI / 2, 0], vis: false, teen: 'S', alias: 'teens', ph: 0 });
+  for (const [k, grp] of [['teenA2', 'A'], ['teenB2', 'B']]) { const t = sc.by[k], ry = t.r[1], q = [t.p[0] + Math.sin(ry) * .4, 1.32, t.p[2] + Math.cos(ry) * .4]; light(sc, 'phone' + grp, q, 2.2, [.35, .5, .75], false); sc.glows.push({ kind: 'halo', p: q, size: .5, a: .6, light: 'phone' + grp }); }
   // hidden "appeared" props
   add(sc, 'figure', nm('Figure', '人影'), spriteGeo(1.08, 2.15), { p: [-8, 0, -1.8], vis: false, bill: true, tex: TEX.sprite_figure });
   add(sc, 'cat', nm('Cat', '猫'), spriteGeo(.55, .55), { p: [-2.4, .47, 11.3], vis: false, bill: true, tex: TEX.sprite_cat });
   add(sc, 'pram', nm('Pram', '婴儿车'), gPram(), { p: [-4.8, 0, 7.2], r: [0, .5, 0], vis: false });
   add(sc, 'balloon', nm('Red balloon', '红气球'), gBalloon(), { p: [-2.1, 0, 11.3], vis: false });
   add(sc, 'door', nm('Door', '门'), gDoor(), { p: [-1.8, 0, -8.2], r: [0, .2, 0], vis: false });
-  add(sc, 'kettle', nm('Kettle', '水壶'), gKettle(), { p: [.5, 1.54, -6.5], vis: false });
+  add(sc, 'kettle', nm('Kettle', '水壶'), gKettle(), { p: [-1.3, 0, -6.0], vis: false });
   add(sc, 'bear2', nm('Teddy bear', '泰迪熊'), gBear([.3, .3, .32]), { p: [5.6, .12, 4.2], r: [0, 2.4, 0], vis: false });
   sc.anoms = [
     { k: 'seatL_swing', prop: 'seatL', cat: 'moving', fx: { anim: 'swing' } },
@@ -1312,8 +1369,8 @@ function buildPark() {
     { k: 'bench_turn', prop: 'bench', cat: 'moved', fx: { dr: [0, PI, 0] } },
     { k: 'bear2', prop: 'bear2', cat: 'appeared', fx: { vis: true } },
     { k: 'swingframe_tall', prop: 'swingframe', cat: 'altered', fx: { sc3: [1, 1.5, 1] }, minNight: 2 },
-    { k: 'cat', prop: 'cat', cat: 'appeared', fx: { vis: true, atList: [[-2.4, .47, 11.3], [.5, 1.54, -6.5], [-6, .62, 4], [4.2, .1, 5.6], [15, .8, 1]] } },
-    { k: 'figure', prop: 'figure', cat: 'appeared', fx: { vis: true, atList: [[-8, 0, -1.8], [.6, 1.55, -6.5], [14.2, 0, 3], [-17, 0, -8.5], [1.2, 0, 12.6], [5, 0, 2.6]] }, weight: 2 }
+    { k: 'cat', prop: 'cat', cat: 'appeared', fx: { vis: true, atList: [[-2.4, .47, 11.3], [1.9, 0, -5.2], [-4.6, 0, 5.4], [4.2, .1, 5.6], [12.4, 0, -.6]] } },
+    { k: 'figure', prop: 'figure', cat: 'appeared', fx: { vis: true, atList: [[-8, 0, -1.8], [-1.6, 0, -4.4], [11.8, 0, -3.6], [-20.4, 0, -6.6], [1.2, 0, 12.6], [5, 0, 2.6]] }, weight: 2 }
   ];
   return sc;
 }
@@ -1833,6 +1890,98 @@ Object.assign(AU, {
     if (on && !this.mot) { const c = this.ctx, o = c.createOscillator(), f = this.filt('lowpass', 420), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 96; l.frequency.value = 7; lg.gain.value = 4; l.connect(lg); lg.connect(o.frequency); g.gain.value = 0; g.gain.setTargetAtTime(.02, this.t, .25); o.connect(f); f.connect(g); g.connect(this.fxOut); o.start(); l.start(); this.mot = { o, l, g }; this.burst(this.t, .05, 900, 2, .1); }
     if (!on && this.mot) { const m = this.mot; this.mot = null; m.g.gain.setTargetAtTime(0, this.t, .12); m.o.frequency.setTargetAtTime(40, this.t, .2); setTimeout(() => { try { m.o.stop(); m.l.stop(); } catch (e) { } }, 900); this.burst(this.t + .05, .04, 700, 2, .09); }
   },
+  // --- the locals: footsteps, a skateboard, and music from a phone speaker. All on the ambience bus (no ducking) ---
+  npcHit(t, dur, f, q, gain, type, pan, lp) { const c = this.ctx, s = c.createBufferSource(); s.buffer = this.nb; const bf = this.filt(type || 'bandpass', f, q || 1), g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .003); g.gain.exponentialRampToValueAtTime(.0005, t + dur); const v = this.bus(.18, pan || 0, lp || 0, false); s.connect(bf); bf.connect(g); g.connect(v.g); s.start(t, rnd() * 1.5); s.stop(t + dur + .05); },
+  npcStep(lv, pan) { if (!this.ok() || DEV.mute) return; const t = this.t + rnd() * .02, a = lv * (.06 + rnd() * .03); this.npcHit(t, .09, 260 + rnd() * 120, .9, a, 'lowpass', pan); this.npcHit(t + .012, .05, 1800 + rnd() * 900, 1.4, a * .35, 'bandpass', pan); },
+  skatePop(lv) { // tail snap, then the landing a moment later
+    if (!this.ok() || DEV.mute) return; const t = this.t, a = lv * .5;
+    this.npcHit(t, .05, 1400, 2.2, a, 'bandpass', -.3); this.npcHit(t, .12, 180, 1, a * .9, 'lowpass', -.3);
+    this.npcHit(t + .48, .07, 900, 1.6, a * 1.1, 'bandpass', -.3); this.npcHit(t + .48, .16, 140, 1, a * 1.2, 'lowpass', -.3); this.npcHit(t + .5, .05, 3200, 2, a * .4, 'bandpass', -.3);
+  },
+  skateRoll(lv) { // urethane wheels on concrete: a low gritty roar, plus a tick at each slab joint
+    if (!this.ok()) return; const c = this.ctx, t = this.t;
+    if (!this.sk) { if (lv <= 0) return; const s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const b1 = this.filt('bandpass', 420, .9), b2 = this.filt('lowpass', 1300), g = c.createGain(); g.gain.value = 0; const v = this.bus(.12, -.3, 0, false); s.connect(b1); b1.connect(b2); b2.connect(g); g.connect(v.g); s.start(); this.sk = { g, b1, tick: 0 }; }
+    const v = DEV.mute ? 0 : lv; this.sk.g.gain.setTargetAtTime(v * .09, t, .08); this.sk.b1.frequency.setTargetAtTime(380 + v * 120 + rnd() * 30, t, .1);
+    if (v > .05 && (this.sk.tick -= 1 / 60) <= 0) { this.sk.tick = .5 + rnd() * .2; this.npcHit(t, .03, 2600, 2, v * .07, 'bandpass', -.3); }
+  },
+  // music leaking from a phone speaker. Not a loop: a playlist of short "tracks" in three styles (UK drill, 2-step garage, boom-bap),
+  // each with its own tempo, key, groove and arrangement, humanised timing and velocity, fills, a drop, and the odd skip to the next song.
+  // Tiny speaker: no sub bass (808s only through their harmonics), honky mids, soft clipping. Kept quiet under the park ambience.
+  phone(lv, rate) {
+    if (!this.ok()) return; const c = this.ctx, t = this.t;
+    if (!this.ph) {
+      if (lv <= 0) return;
+      const inp = c.createGain(), sh = c.createWaveShaper(), hp = this.filt('highpass', 480, .8), pk = c.createBiquadFilter(), lp = this.filt('lowpass', 3600), far = this.filt('lowpass', 3600), g = c.createGain(), pan = c.createStereoPanner();
+      pk.type = 'peaking'; pk.frequency.value = 1300; pk.gain.value = 6; pk.Q.value = .9;
+      const cv2 = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cv2[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); } sh.curve = cv2;
+      inp.connect(sh); sh.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(far); far.connect(g); g.connect(pan); pan.connect(this.ambOut || this.out);
+      const w = c.createGain(); w.gain.value = .4; pan.connect(w); w.connect(this.rev);
+      g.gain.value = 0; this.ph = { inp, g, pan, far, next: t + .2, step: 0, bar: 0, song: null, gapTill: t + .5 };
+    }
+    const P_ = this.ph, quiet = DEV.mute ? 0 : lv; P_.r = clamp(rate || 1, 1, 4); // fast-forward speeds the recording up, tempo and pitch together
+    P_.g.gain.setTargetAtTime(quiet * .11, t, .4); P_.far.frequency.setTargetAtTime(quiet > .5 ? 3400 : 1100, t, .3);
+    P_.pan.pan.setTargetAtTime(S.mode === 'cctv' ? (CC.cam === 5 ? -.3 : .3) : 0, t, .3);
+    if (lv <= 0) { P_.next = Math.max(P_.next, t + .1); return; }
+    if (!P_.song) { if (t < P_.gapTill) return; P_.song = this.newSong(); P_.step = 0; P_.bar = 0; P_.next = t + .05; }
+    if (P_.next < t - .25) P_.next = t + .05;
+    const S_ = P_.song, sx = 60 / S_.bpm / 4 / P_.r;
+    while (P_.next < t + .3) {
+      const st = P_.step % 16, bar = P_.bar, at0 = P_.next + (st % 2 ? (S_.swing - .5) * 2 * sx : 0);
+      if (bar >= S_.bars || (S_.skipAt && bar >= S_.skipAt)) { P_.song = null; P_.gapTill = t + ((S_.skipAt ? .6 : 1.5) + rnd() * 3) / P_.r; this.phClick(P_.next); return; }
+      this.phStep(S_, bar, st, at0);
+      P_.step++; if (P_.step % 16 === 0) P_.bar++; P_.next += sx;
+    }
+  },
+  phClick(at) { const c = this.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.value = 2400; e.gain.setValueAtTime(.15, at); e.gain.exponentialRampToValueAtTime(.0005, at + .015); o.connect(e); e.connect(this.ph.inp); o.start(at); o.stop(at + .03); },
+  newSong() {
+    const styles = ['drill', 'garage', 'boombap'], st = styles[Math.floor(rnd() * 3)];
+    const bpm = { drill: 140 + Math.floor(rnd() * 5), garage: 130 + Math.floor(rnd() * 5), boombap: 86 + Math.floor(rnd() * 9) }[st];
+    const prog = { drill: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], garage: [[0, 3, 7, 10], [5, 8, 12, 15], [3, 7, 10, 14], [-2, 2, 5, 9]], boombap: [[0, 3, 7, 10], [-2, 2, 5, 9], [-4, 0, 3, 7], [-5, -1, 2, 7]] }[st];
+    const bars = 24 + Math.floor(rnd() * 3) * 8, song = { st, bpm, prog, root: 45 + Math.floor(rnd() * 8), bars, intro: st === 'garage' ? 2 : 4, drop: 15 + Math.floor(rnd() * 2) * 8, swing: st === 'garage' ? .6 : st === 'boombap' ? .57 : .5,
+      skipAt: rnd() < .3 ? 5 + Math.floor(rnd() * 10) : 0, hatRoll: .2 + rnd() * .3, mel: [], kickAlt: rnd() < .5 };
+    for (let i = 0; i < 16; i++) song.mel.push(rnd() < (st === 'drill' ? .32 : .22) ? Math.floor(rnd() * 4) : -1); // a hook, repeated with variations
+    return song;
+  },
+  phStep(S_, bar, st, at) {
+    const c = this.ctx, P_ = this.ph, r = P_.r || 1, h = () => (rnd() - .5) * .012 / r, vel = k => k * (.8 + rnd() * .35);
+    const osc = (type, f, f2, dur, amp, when) => { f *= r; if (f2) f2 *= r; dur /= r; const tt = when + h() * .3, o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, tt); if (f2) o.frequency.exponentialRampToValueAtTime(f2, tt + dur * .7); e.gain.setValueAtTime(0, tt); e.gain.linearRampToValueAtTime(amp, tt + .004); e.gain.exponentialRampToValueAtTime(.0006, tt + dur); o.connect(e); e.connect(P_.inp); o.start(tt); o.stop(tt + dur + .03); };
+    const nz = (f, q, dur, amp, when, type) => { f = Math.min(f * r, 14000); dur /= r; const tt = when + h(), n = this.src(false, tt, dur + .05), b = c.createBiquadFilter(), e = c.createGain(); b.type = type || 'bandpass'; b.frequency.value = f; b.Q.value = q; e.gain.setValueAtTime(amp, tt); e.gain.exponentialRampToValueAtTime(.0006, tt + dur); n.connect(b); b.connect(e); e.connect(P_.inp); };
+    const mf = m => 440 * Math.pow(2, (m - 69) / 12), chord = S_.prog[Math.floor(bar / 2) % 4], root = S_.root + chord[0];
+    const drums = bar >= S_.intro && bar !== S_.drop, fill = bar % 8 === 7, A = (x, w) => nz(x[0], x[1], x[2], vel(w), at);
+    const kick = w => { osc('sine', 170, 50, .18, vel(w), at); nz(3000, 1, .012, vel(w) * .4, at); };
+    const piano = (m, dur, w) => { for (const [k, a] of [[1, 1], [2, .45], [3, .2], [4, .1]]) osc('sine', mf(m) * k * (1 + (rnd() - .5) * .002), 0, dur / k, vel(w) * a * .35, at); };
+    if (S_.st === 'drill') {
+      if (drums) {
+        if (st === 0 || (st === 6 && S_.kickAlt) || (st === 10 && bar % 2) || (fill && st === 14)) kick(.9);
+        if (st === 8) { nz(1900, .9, .2, vel(.9), at); osc('triangle', 230, 170, .09, .3, at); }
+        if (st === 15 && rnd() < .3) nz(2200, 1.2, .06, vel(.25), at);
+        if (st % 2 === 0) A([8200, 1.1, .03], .32);
+        if ((st >= 12 && (fill || rnd() < S_.hatRoll)) || (st === 6 && rnd() < .25)) { const d = 60 / S_.bpm / 4 / 3 * 2 / r; for (let i = 1; i < 3; i++) nz(8200, 1.1, .025, vel(.22), at + d * i); }
+      }
+      if (bar >= 2 && (st === 0 || st === 7 || st === 11)) { const f = mf(root - 12); osc('sine', f * 2, st === 11 && rnd() < .5 ? f * 1.5 : 0, st === 0 ? .9 : .4, .5, at); osc('square', f * 2, 0, .3, .07, at); }
+      const n = S_.mel[st]; if (n >= 0 && bar % 4 !== 3 || (n >= 0 && rnd() < .5)) { const m = S_.root + 24 + chord[n % chord.length] + (n === 3 ? 12 : 0); osc('sine', mf(m), 0, .5, vel(.22), at); osc('sine', mf(m) * 3.5, 0, .12, vel(.06), at); }
+    } else if (S_.st === 'garage') {
+      if (drums) {
+        if (st === 0 || st === 10 || (S_.kickAlt && st === 7 && bar % 2)) kick(.85);
+        if (st === 4 || st === 12) { for (let i = 0; i < 3; i++) nz(1200, 1.3, .05, vel(.5), at + i * .009 / r); }
+        if (st % 4 === 2) A([7600, 1, .05], .3); else if (st % 2 === 1 && rnd() < .55) A([9000, 1.5, .02], .14);
+        if (fill && st >= 13) nz(1500, 1, .07, vel(.35), at);
+      }
+      if (st === 0 || st === 3 || st === 7 || st === 10) osc('triangle', mf(root - 12 + (st === 7 ? 7 : 0)) * 2, 0, .22, .3, at);
+      if ((st === 6 || st === 14 || (st === 11 && bar % 2)) && bar >= 1) for (const iv of chord) { osc('square', mf(S_.root + 12 + iv), 0, .1, .045, at); osc('sine', mf(S_.root + 24 + iv), 0, .13, .03, at); }
+    } else {
+      if (drums) {
+        if (st === 0 || (st === 7 && S_.kickAlt) || st === 10 || (fill && st === 15)) kick(.8);
+        if (st === 4 || st === 12) { nz(1700, .8, .22, vel(.75), at); nz(4800, .7, .08, vel(.2), at); }
+        if (st % 2 === 0) A([7000, .9, st === 14 && bar % 2 ? .2 : .045], .26);
+      }
+      if (st === 0 || st === 10) osc('triangle', mf(root - 12) * 2, 0, .45, .28, at);
+      if (st === 0 || st === 8) for (const iv of chord) piano(S_.root + 12 + iv, 1.4, .5);
+      const n = S_.mel[st]; if (n >= 0 && bar >= S_.intro) piano(S_.root + 24 + chord[n % chord.length], .6, .45);
+    }
+    // a little vinyl / room hiss under everything, and the speaker rattling on loud beats
+    if (st === 0 && rnd() < .5) nz(5000, .4, .5, .015, at);
+  },
   // --- paper & pen ---
   paper(kind) {
     if (!this.ok()) return; const t = this.t;
@@ -2098,6 +2247,7 @@ function startNight(n) {
   const count = [0, 5, 6, 7][n];
   CC.sched = []; for (let i = 0; i < count; i++) CC.sched.push(22 + (i + rnd() * .8) * (300 / count));
   CC.forced = [...S.carry]; S.carry = [];
+  CC.teens = teenSchedule();
   showScreen('cctv'); layoutCCTV(); $('log').innerHTML = ''; closeMenu(); setReporting(false);
   logMsg(L().start1); buildCamBtns(); drawBoothMap(); updOSD(); renderForms();
   AU.ambient('cctv'); AU.motor(false); AU.relay(); AU.stat(.3, .04); fadeTo(0);
@@ -2183,7 +2333,7 @@ function fileReport(cat) {
     entry.ok = ok; if (DEV.infForms) { CC.forms = 3; CC.entries = CC.entries.slice(-2); } renderForms();
     if (ok) { clearAnom(PARK, p); CC.active = CC.active.filter(a => a !== p); CC.correct++; logMsg(L().ok(nameOf(p)), 'ok'); AU.printer(2); CC.st = .8; }
     else {
-      CC.falses++; logMsg(L().bad(nameOf(p)), 'bad'); AU.radio();
+      CC.falses++; logMsg(p.teen ? L().teenBad : L().bad(nameOf(p)), 'bad'); AU.radio();
       if (CC.falses === 2) logMsg(L().warn, 'bad');
       if (CC.falses >= 3) { jumpscare(); return; }
       // a false report draws the figure nearer
@@ -2224,6 +2374,87 @@ function trySpawn() {
   const bag = []; for (const a of pool) for (let i = 0; i < (a.weight || 1) + (a.k === 'figure' && S.night === 3 ? 2 : 0); i++) bag.push(a);
   for (let tries = 0; tries < 12 && bag.length; tries++) { const a = bag[Math.floor(rnd() * bag.length)]; if (spawnDef(a)) return true; }
   return false;
+}
+function teenSchedule() { // who turns up tonight, and when; most head home between about 03:30 and 05:00
+  const R = (a, b) => a + rnd() * (b - a), o = { W: [] };
+  let a = rnd() < .75, b = rnd() < .7; if (!a && !b) (rnd() < .5 ? (a = true) : (b = true));
+  if (a) o.A = [R(0, 130), R(210, 300)];
+  if (b) { o.B = [R(15, 160), R(215, 300)]; if (rnd() < .85) o.S = [o.B[0] + R(0, 25), o.B[1] - R(0, 45)]; }
+  for (let i = 0, k = 1 + Math.floor(rnd() * 4); i < k; i++) o.W.push({ t0: R(5, 290), route: rnd() < .55 ? 0 : 1, dir: rnd() < .5 ? 1 : -1 });
+  o.W.sort((x, y) => x.t0 - y.t0); return o;
+}
+const WALK_ROUTES = [ // along the front path, and down the east path past the café (kept clear of props and the sitting group)
+  [[-28, 12.3], [28, 12.3]],
+  [[15.6, 13], [15.6, 1.8], [16.7, -.8], [16.9, -6], [16.6, -16]]
+];
+function routeAt(rt, u) { // position + heading at distance u along a polyline
+  for (let i = 0; i < rt.length - 1; i++) {
+    const a = rt[i], b = rt[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (u <= L || i === rt.length - 2) { const k = clamp(u / L, 0, 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[0] - a[0], b[1] - a[1])]; }
+    u -= L;
+  }
+}
+const routeLen = rt => rt.slice(1).reduce((n, b, i) => n + Math.hypot(b[0] - rt[i][0], b[1] - rt[i][1]), 0);
+function npcLevel(pt) { // how loud something at pt is: the camera you watch hears it; others leak faintly; in walk mode by distance
+  if (S.mode === 'cctv') return camsSeeing([pt[0], 1, pt[2]]).includes(CC.cam) ? 1 : .025;
+  if (S.mode === 'walk') return clamp(1 - Math.hypot(P.pos[0] - pt[0], P.pos[2] - pt[2]) / 24, 0, 1);
+  return 0;
+}
+const TEEN = { stepT: 0, legs: 0 };
+// the skater rides a path around the slab's edge (clear of the funbox and the people), stopping, turning, and stepping off for a rest now and then
+const SK_PATH = [[-20.6, -8.2], [-20.6, -13.9], [-13.7, -13.9], [-13.7, -10.6]], SK_LEN = routeLen(SK_PATH);
+const SK = { mode: 'idle', s: 2, from: 2, to: 2, t: 0, dur: 0, ollieAt: -1, popped: false, rest: 0, ry: PI / 2 };
+const skPos = u => { const q = routeAt(SK_PATH, clamp(u, 0, SK_LEN)); return [q[0], q[1]]; };
+function skNext() {
+  if (SK.mode === 'ride' && rnd() < .3) { SK.mode = 'rest'; SK.t = 0; SK.rest = 6 + rnd() * 14; return; }
+  let to; do to = rnd() * SK_LEN; while (Math.abs(to - SK.s) < 3);
+  Object.assign(SK, { mode: 'ride', from: SK.s, to, t: 0, popped: false }); SK.dur = Math.abs(to - SK.s) / 3.0 + .5; SK.ollieAt = Math.abs(to - SK.s) > 4 && rnd() < .4 ? .5 : -1;
+}
+function updSkater(on, dt) {
+  const sk = PARK.by.skater, rs = PARK.by.skaterRest, bd = PARK.by.board;
+  if (!on) { sk.vis = rs.vis = bd.vis = false; SK.mode = 'idle'; AU.skateRoll(0); return; }
+  if (SK.mode === 'idle') { SK.s = rnd() * SK_LEN; SK.mode = 'rest'; SK.t = 0; SK.rest = 2 + rnd() * 4; }
+  SK.t += dt; let y = .1, roll = 0, tilt = 0;
+  if (SK.mode === 'rest') { if (SK.t >= SK.rest) skNext(); }
+  else if (SK.t >= SK.dur + .7) skNext(); // .7 s to kick-turn and push off again
+  if (SK.mode === 'ride') {
+    const k = clamp(SK.t / SK.dur, 0, 1), e = k * k * (3 - 2 * k); SK.s = SK.from + (SK.to - SK.from) * e; roll = SK.t < SK.dur ? Math.min(1, 4 * k * (1 - k) * 1.6) : 0;
+    if (SK.ollieAt > 0 && k > SK.ollieAt && k < SK.ollieAt + .5 / SK.dur) { const q = (k - SK.ollieAt) * SK.dur / .5; y += Math.sin(q * PI) * .34; tilt = .25 * Math.sin(q * PI); if (!SK.popped) { SK.popped = true; const [px, pz] = skPos(SK.s), lv = npcLevel([px, 0, pz]); if (lv > .02) AU.skatePop(lv); } }
+    const a = skPos(SK.s - .6), b = skPos(SK.s + .6); SK.ry = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) + (SK.t >= SK.dur ? Math.sin((SK.t - SK.dur) / .7 * PI) * .5 : 0);
+  }
+  const [x, z] = skPos(SK.s);
+  if (SK.mode === 'rest') { // stepped off: standing beside the board, which lies on the slab
+    rs.vis = true; sk.vis = false; rs.p = [x + Math.cos(SK.ry + PI / 2) * .45, .1, z - Math.sin(SK.ry + PI / 2) * .45]; rs.r = [0, SK.ry + PI / 2 + Math.sin(T * .5) * .1, 0];
+    bd.p = [x, .1, z]; bd.r = [0, SK.ry, 0]; bd.vis = true;
+  } else {
+    rs.vis = false; sk.vis = bd.vis = true; sk.p = [x, y - .02 + .03 * Math.sin(T * 2.1), z]; sk.r = [0, SK.ry, 0]; bd.p = [x, y, z]; bd.r = [tilt, SK.ry, 0];
+  }
+  AU.skateRoll(npcLevel([x, 0, z]) * roll);
+}
+function updTeens(dt) { // the locals: a sitting group or two, one walking through, one skating; all harmless
+  if (!PARK) return; const on = { A: false, B: false }, tw = CC.teens || {}, live = S.mode === 'cctv' || S.mode === 'walk';
+  const rate = S.mode === 'cctv' ? (CC.ff ? 8 : 1.25) * (TOUR.on ? 10 : DEV.speed) / 1.25 : 1, gdt = dt * rate; // NPCs live on the game clock
+  const inWin = w => !!w && CC.time >= w[0] && CC.time < w[1];
+  for (const g of ['A', 'B']) on[g] = DEV.teens || live && inWin(tw[g]);
+  // walker
+  let W = null;
+  if (DEV.teens) { const rt = WALK_ROUTES[0], L = routeLen(rt), u = (T * 1.35) % (L + 25); if (u < L) W = { rt, u: L - u, back: true }; }
+  else if (live) for (const w of tw.W || []) { const rt = WALK_ROUTES[w.route], L = routeLen(rt), u = (CC.time - w.t0) * 1.35; if (u >= 0 && u <= L) { W = { rt, u: w.dir > 0 ? u : L - u, back: w.dir < 0 }; break; } }
+  const wa = PARK.by.walkerA, wb = PARK.by.walkerB;
+  if (W) {
+    const [x, z, h] = routeAt(W.rt, W.u), ry = h + (W.back ? PI : 0);
+    TEEN.legs += gdt * 3.6; const ph = Math.floor(TEEN.legs) % 2, bob = Math.abs(Math.sin(TEEN.legs * PI)) * .035;
+    for (const m of [wa, wb]) { m.p = [x, bob, z]; m.r = [0, ry, 0]; } wa.vis = ph === 0; wb.vis = ph === 1;
+    TEEN.stepT -= gdt; if (TEEN.stepT <= 0) { TEEN.stepT = 1 / 1.8; const lv = npcLevel([x, 0, z]); if (lv > .02 && rate < 3) AU.npcStep(lv, W.rt === WALK_ROUTES[0] ? .5 : .2); }
+  } else { wa.vis = wb.vis = false; }
+  updSkater(DEV.teens || live && inWin(tw.S), gdt);
+  // the sitting groups: idle sway + phone glow
+  for (const p of PARK.props) if (p.teen === 'A' || p.teen === 'B') { p.vis = on[p.teen]; if (p.vis && p.key !== 'bmx') p.r[1] = p.base.r[1] + Math.sin(T * .55 + p.ph) * .07 + Math.sin(T * 1.7 + p.ph * 2) * .015; }
+  for (const g of ['A', 'B']) { const l = PARK.lights.find(x => x.key === 'phone' + g); if (l) { l.on = on[g]; const f = .85 + Math.sin(T * 3 + (g === 'A' ? 0 : 2)) * .1; l.col = l.base.col.map(c => c * f); } }
+  let lv = 0;
+  if (on.A) lv = Math.max(lv, npcLevel(PARK.by.teenA2.p));
+  if (on.B) lv = Math.max(lv, npcLevel(PARK.by.teenB2.p));
+  AU.phone(lv, rate);
 }
 function updCCTV(dt) {
   const speed = (CC.ff ? 8 : 1.25) * (TOUR.on ? 10 : DEV.speed); // game minutes per second (6h ≈ 4.8 min)
@@ -2568,21 +2799,21 @@ addEventListener('resize', () => { if (S.mode === 'title') drawTitleArt(); if (S
 
 /* ===================== DEVELOPER TOOLS (F2) =====================
    For the people who made this and would rather not be scared by it. */
-const DEV = Object.assign({ gentle: false, bright: false, reveal: false, infForms: false, mute: false, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem('kf_dev') || '{}'); } catch (e) { return {}; } })());
+const DEV = Object.assign({ gentle: false, bright: false, reveal: false, infForms: false, mute: false, teens: false, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem('kf_dev') || '{}'); } catch (e) { return {}; } })());
 const TOUR = { on: false, t: 0, home: null, sawPixel: false };
 const DEVL = {
-  en: { title: 'Developer tools', close: 'close · F2', modes: 'Comfort', gentle: 'Gentle mode (no jumpscare, no screams)', bright: 'Brighter picture', reveal: 'Show the answers', inf: 'Unlimited report forms', mute: 'Mute', jump: 'Jump to', title_: 'Title', night: 'Night', home: 'Home', pixel: 'Pixel loop', booth: 'Booth ending', walk: 'Walk the park', time: 'Time (night shift)', skip: 'Skip to 06:00', spawn: 'Spawn anomaly', fixall: 'Fix all', tour: 'Auto tour', tourGo: '▶ Play the whole game for me', tourStop: '■ Stop', tourNote: 'Gentle mode turns on. Takes about 4 minutes.', state: 'Now', none: 'no anomalies', done: 'Auto tour finished.', walkInfo: 'FREE WALK · dev · WASD + mouse · Shift run' },
-  zh: { title: '开发者工具', close: '关闭 · F2', modes: '舒适选项', gentle: '温和模式（无惊吓画面、无尖叫声）', bright: '画面调亮', reveal: '显示答案', inf: '上报单无限', mute: '静音', jump: '跳转到', title_: '标题', night: '第几夜', home: '家', pixel: '像素关卡', booth: '岗亭结局', walk: '在公园里自由走动', time: '时间（值班中）', skip: '跳到 06:00', spawn: '立即生成异常', fixall: '清除全部异常', tour: '自动试玩', tourGo: '▶ 让游戏自己玩一遍', tourStop: '■ 停止', tourNote: '会自动开启温和模式，全程约 4 分钟。', state: '当前', none: '没有异常', done: '自动试玩结束。', walkInfo: '自由走动 · 开发者 · WASD + 鼠标 · Shift 跑' }
+  en: { title: 'Developer tools', close: 'close · F2', modes: 'Comfort', gentle: 'Gentle mode (no jumpscare, no screams)', bright: 'Brighter picture', reveal: 'Show the answers', inf: 'Unlimited report forms', mute: 'Mute', teens: 'Teens always in the park (CAM 5, CAM 6)', jump: 'Jump to', title_: 'Title', night: 'Night', home: 'Home', pixel: 'Pixel loop', booth: 'Booth ending', walk: 'Walk the park', time: 'Time (night shift)', skip: 'Skip to 06:00', spawn: 'Spawn anomaly', fixall: 'Fix all', tour: 'Auto tour', tourGo: '▶ Play the whole game for me', tourStop: '■ Stop', tourNote: 'Gentle mode turns on. Takes about 4 minutes.', state: 'Now', none: 'no anomalies', done: 'Auto tour finished.', walkInfo: 'FREE WALK · dev · WASD + mouse · Shift run' },
+  zh: { title: '开发者工具', close: '关闭 · F2', modes: '舒适选项', gentle: '温和模式（无惊吓画面、无尖叫声）', bright: '画面调亮', reveal: '显示答案', inf: '上报单无限', mute: '静音', teens: '青少年一直在公园（CAM 5、CAM 6）', jump: '跳转到', title_: '标题', night: '第几夜', home: '家', pixel: '像素关卡', booth: '岗亭结局', walk: '在公园里自由走动', time: '时间（值班中）', skip: '跳到 06:00', spawn: '立即生成异常', fixall: '清除全部异常', tour: '自动试玩', tourGo: '▶ 让游戏自己玩一遍', tourStop: '■ 停止', tourNote: '会自动开启温和模式，全程约 4 分钟。', state: '当前', none: '没有异常', done: '自动试玩结束。', walkInfo: '自由走动 · 开发者 · WASD + 鼠标 · Shift 跑' }
 };
 const DL = () => DEVL[S.lang];
-function saveDev() { save('kf_dev', JSON.stringify({ gentle: DEV.gentle, bright: DEV.bright, reveal: DEV.reveal, infForms: DEV.infForms, mute: DEV.mute })); }
+function saveDev() { save('kf_dev', JSON.stringify({ gentle: DEV.gentle, bright: DEV.bright, reveal: DEV.reveal, infForms: DEV.infForms, mute: DEV.mute, teens: DEV.teens })); }
 function buildDev() {
   const d = DL(), el = $('dev'), keepTop = el.scrollTop; setTimeout(() => { el.scrollTop = keepTop; devBarUpd(); }, 0);
   const chk = (k, label) => `<label><input type="checkbox" data-k="${k}" ${DEV[k] ? 'checked' : ''}> ${label}</label>`;
   const btn = (act, label, cls) => `<button data-a="${act}" class="${cls || ''}">${label}</button>`;
   el.innerHTML = `<div class="dh"><b>${d.title}</b><span data-a="close">${d.close}</span></div>
   <div class="ds">${d.tour}</div><div class="dr">${btn('tour', d.tourGo, 'go')}${btn('tourStop', d.tourStop)}</div><div class="dn">${d.tourNote}</div>
-  <div class="ds">${d.modes}</div>${chk('gentle', d.gentle)}${chk('bright', d.bright)}${chk('reveal', d.reveal)}${chk('infForms', d.inf)}${chk('mute', d.mute)}
+  <div class="ds">${d.modes}</div>${chk('gentle', d.gentle)}${chk('bright', d.bright)}${chk('reveal', d.reveal)}${chk('infForms', d.inf)}${chk('teens', d.teens)}${chk('mute', d.mute)}
   <div class="ds">${d.jump}</div>
   <div class="dr">${btn('title', d.title_)}${btn('walk', d.walk)}</div>
   <div class="dr"><span>${d.night}</span>${btn('n1', '1')}${btn('n2', '2')}${btn('n3', '3')}<span>${d.home}</span>${btn('h1', '1')}${btn('h2', '2')}${btn('h3', '3')}</div>
@@ -2702,6 +2933,7 @@ function frame(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t; T += dt; resize(); AU.tickEvents(dt); tourTick(dt);
   fpsAcc += dt; fpsN++; if (fpsAcc > .5) { FPS = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; devState(); }
   try {
+    if (S.mode === 'cctv' || S.mode === 'walk') updTeens(dt); else { if (AU.ph) AU.phone(0); if (AU.sk) AU.skateRoll(0); }
     if (S.mode === 'cctv') updCCTV(dt);
     else if (S.mode === 'home') updHome(dt);
     else if (S.mode === 'pixel') updPixel(dt);
